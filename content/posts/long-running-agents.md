@@ -1,19 +1,19 @@
 ---
-title: "Long-Running AI Agents — From Demos to Production"
+title: "Long-Running AI Agents in Production: What Survives a Crash at Hour 23 of a 24-Hour Run?"
 date: 2026-06-19T07:00:00+07:00
-lastmod: 2026-11-11T08:20:00+07:00
+lastmod: 2026-12-14T08:20:00+07:00
 draft: false
 slug: "long-running-ai-agents-from-demos-to-production"
-description: "A long-running coding agent can stay green after it changes directory. Production still needs a sandbox that survives /cd, a budget that counts nested work, and a human who owns both."
+description: "Long-running AI agents can now run for 24 hours. The clock counts queue time and tool waits, and a crash at hour 23 must not repeat a finished change. Here is the ticket I write first."
 topics: ["ai-agents", "software-engineering", "devops", "llm"]
-tags: ["coding-agents", "sandbox", "long-running-agents", "token-budget", "mcp", "code-review"]
+tags: ["coding-agents", "sandbox", "long-running-agents", "token-budget", "mcp", "code-review", "persistent-mode", "deadline"]
 cover: /covers/long-running-agents.png
 seo:
   primaryQuery: "long running AI agents production"
   secondaryQueries:
+    - "long running agents 24 hours deadline"
+    - "long-running ai agents crash recovery"
     - "long running agents slow first token"
-    - "long-running ai agents message threads"
-    - "sandbox after cd coding agent"
 ---
 
 The session was still green. The agent had typed `cd backend`, kept editing files, and wrote "done" in the log. Nobody on the ticket could say whether the sandbox moved with the working directory.
@@ -24,8 +24,8 @@ The question is not whether this demos well. The question is whether it survives
 
 <!--more-->
 
-{{< note type="note" title="Refreshed on 2026-11-11" >}}
-New section below: **When a long run feels slow, is it the wait or the bill?** It covers Anthropic's message threads (public beta, announced 2026-11-02) and a small script that tells the two problems apart. The sandbox, budget, and tool-payload rules above are unchanged.
+{{< note type="note" title="Refreshed on 2026-12-14" >}}
+New section below: **A 24-hour run changes who holds the clock.** It covers what OpenAI's persistent reasoning guide (beta) says the clock counts, and a small journal that keeps a restart from repeating a finished change. The 2026-11-11 section on message threads, wait versus bill, is still further down. The sandbox, budget, and tool-payload rules are unchanged.
 {{< /note >}}
 
 ![Three facts on the ticket: cwd, sandbox root, named owner](/img/long-running-agents-1.png)
@@ -269,34 +269,7 @@ Three modes I actually use:
 
 End-to-end checks stay outside the agent. Unit tests can pass while the login page is blank. A browser, or a Playwright script a human wrote, is the judge. The agent does not write the contract it is graded on.
 
-```typescript
-import { chromium } from "playwright";
-
-async function verifyAuthFlow() {
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-
-  await page.goto("http://localhost:3000/register");
-  await page.fill("#email", "test@example.com");
-  await page.fill("#password", "securePassword123");
-  await page.click("#submit");
-  await page.waitForURL("/dashboard");
-
-  const cookies = await page.context().cookies();
-  const token = cookies.find((c) => c.name === "auth_token");
-  if (!token) {
-    throw new Error("No auth token after registration");
-  }
-
-  const response = await page.goto("http://localhost:3000/api/protected");
-  if (response?.status() !== 200) {
-    throw new Error("Protected route inaccessible after auth");
-  }
-
-  await browser.close();
-  return { passed: true, steps: 3 };
-}
-```
+A human-written script that registers a user, checks the cookie, and calls one protected route is enough. Playwright is my default for it.
 
 If this fails, "done" is revoked. No speech from the agent undoes a failed browser check. That is also how I treat a missing `SANDBOX_OK` line.
 
@@ -310,6 +283,127 @@ If I were starting the same long-running setup again, I would not begin with a b
 4. A sandbox fixture that survives `cd`, plus a budget that includes helpers.
 
 The agents that last across days are not smarter than the ones that last across minutes. They are wrapped in checks the agent cannot talk past. Hub notes for this desk live under [AI agent operations](/ai-agent-operations/). New readers can start at [Start here](/start-here/).
+
+## A 24-hour run changes who holds the clock
+
+Most long agent runs I have watched ended because something broke or someone stopped them. Now a vendor lets one request run for a full day on purpose. OpenAI's persistent reasoning guide, a beta feature of its Responses API, says one named model (GPT-6.3 Astra) can work on a single task for up to 24 hours: code migrations, game development, or watching long running jobs. You turn it on with `reasoning.experimental.persistent.deadline` set to `"24h"`, which is the only supported value, and you add a hosted `clock` tool. [Source: https://developers.openai.com/api/docs/guides/persistent-reasoning]
+
+I have not run it. I did not spend API time on a 24-hour job, and nothing below is a measurement of that feature. What I did run is two small scripts of my own that model the rules the guide gives you. They are the rules I would write on the ticket before anyone clicks the infinity button in the ChatGPT desktop app, where the same mode appears. [Source: https://learn.chatgpt.com/docs/long-running-work]
+
+![The 24-hour clock counts queue time and tool waits; steering does not extend it](/img/long-running-agents-4.png)
+
+**The clock keeps running while you wait.** The guide says time in the queue counts toward the deadline when you use background mode, and so does time spent waiting for your tools. If the model calls a tool in your app at hour 23 and you return the result at hour 25, the API rejects the request with HTTP 400. Setting `"24h"` again at the top level does not renew it; you send the tool result followed by a `configuration_update` item. A steering message sent while the model is working does not extend the deadline either. [Source: https://developers.openai.com/api/docs/guides/persistent-reasoning]
+
+The cutoff comes back as an absolute UTC time in a `reasoning_deadline` item, so the check is plain subtraction. This is the whole script, using the guide's own example timestamps:
+
+```python {linenos=inline,hl_lines=[12,15]}
+from datetime import datetime
+
+output = [  # shape copied from the guide's example excerpt
+    {"type": "reasoning_deadline", "deadline": "2026-12-08T14:00:00Z", "reason": "activated"},
+]
+
+def when(ts):
+    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+def check(output, tool_result_at):
+    deadlines = [i["deadline"] for i in output if i["type"] == "reasoning_deadline"]
+    left = when(deadlines[-1]) - when(tool_result_at)   # newest item wins
+    if left.total_seconds() >= 0:
+        return f"ok, {left} left"
+    return f"late by {-left}: expect HTTP 400, send configuration_update with the result"
+
+print("hour 23:", check(output, "2026-12-08T13:00:00Z"))
+print("hour 25:", check(output, "2026-12-08T15:00:00Z"))
+```
+
+```text
+hour 23: ok, 1:00:00 left
+hour 25: late by 1:00:00: expect HTTP 400, send configuration_update with the result
+```
+
+That prints what the guide describes. It does not prove the API behaves that way, because I never called the API. Its value is the habit: every slow tool in your harness now has a clock on it, so log how long each one takes.
+
+**A crash can leave the outside world changed.** The guide spells out the case junior developers miss. If your process dies after a function changed an external system, the change is done even though your app saved no result. Its advice, in short: write the operation and its `call_id` to durable storage before you run the function, save the result when it finishes, and on recovery reuse the saved result. If the function might have succeeded but no result was saved, check the outcome in the outside system before you retry. [Source: https://developers.openai.com/api/docs/guides/persistent-reasoning]
+
+Here is that rule as a toy. The job sends one invoice, crashes before saving the result, and restarts. The "outside system" is a log file with one line per real send.
+
+```python {linenos=inline,hl_lines=["30-31","32-34"]}
+import json, sys
+from pathlib import Path
+
+work = Path(sys.argv[1])                       # a scratch folder
+outbox, journal = work / "outbox.log", work / "journal.jsonl"
+
+def send_invoice(invoice):                     # the outside world: one line per real send
+    with outbox.open("a") as f:
+        f.write(f"sent {invoice}\n")
+
+def sent_already(invoice):                     # ask the outside world, not our memory
+    return outbox.exists() and f"sent {invoice}\n" in outbox.read_text()
+
+def saved():                                   # call_id -> saved result (None = started, no result)
+    rows = {}
+    if journal.exists():
+        for line in journal.read_text().splitlines():
+            row = json.loads(line)
+            rows[row["call_id"]] = row.get("result")
+    return rows
+
+def note(call_id, result=None):
+    with journal.open("a") as f:
+        f.write(json.dumps({"call_id": call_id, "result": result}) + "\n")
+
+def run_step(call_id, invoice, crash):
+    rows = saved()
+    if rows.get(call_id):                      # finished before: reuse, never redo
+        return f"reused {rows[call_id]}"
+    if call_id not in rows:                    # first time: write intent BEFORE acting
+        note(call_id)
+    if call_id in rows and sent_already(invoice):
+        note(call_id, f"sent:{invoice}")       # started earlier, outside world says done
+        return f"outbox says done, saved sent:{invoice}"
+    send_invoice(invoice)
+    if crash:
+        raise RuntimeError("process died before the result was saved")
+    note(call_id, f"sent:{invoice}")
+    return f"sent:{invoice}"
+
+for attempt in (1, 2):
+    try:
+        print(f"attempt {attempt}:", run_step("call_1", "INV-1001", crash=(attempt == 1)))
+    except RuntimeError as exc:
+        print(f"attempt {attempt}: crashed, {exc}")
+print("real sends:", outbox.read_text().count("sent INV-1001"))
+```
+
+Run with a fresh folder (`mkdir run && python3 journal.py run`), it printed:
+
+```text
+attempt 1: crashed, process died before the result was saved
+attempt 2: outbox says done, saved sent:INV-1001
+real sends: 1
+```
+
+The same job with no journal, where the restart simply runs the step again, printed `real sends: 2`. In real life that is a customer who gets two invoices while your log shows one agent run that looks fine. The journal costs two small writes per step. If the outside system cannot be asked ("did this already happen?"), do not let a restarted agent guess: stop and put a human on it.
+
+**Your keys do not get longer.** For a remote MCP server that needs a login, the guide says to send a current access token on every new request, and that a reasoning deadline does not extend the token's lifetime. So a run that outlives its token stops for a reason the model had nothing to do with. It is the same lesson as [Your Overnight Agent Job Has a Login With an End Date](/blog/agent-job-login-has-an-end-date/), with a longer clock.
+
+**A longer run is not a looser sandbox.** OpenAI's Codex docs say that starting a goal does not grant broader access: the same sandbox and approval policy apply, and the run pauses when it needs a decision. [Source: https://learn.chatgpt.com/docs/long-running-work] I read that as the vendor agreeing with the first half of this page. Hours of unattended work are exactly when `cd`, nested helpers, and stale grants matter most.
+
+Two more lines from the docs belong on the ticket, because they are about the bill. The guide says persistent reasoning can increase token usage and cost, and suggests comparing output quality and tokens against a plain effort setting before you use it at scale. The Codex page says Persistent mode can use substantially more tokens on some tasks, so you may reach usage limits sooner, and that while the app shows **Resting** between checks it uses no model tokens. So the budget rule from earlier still holds: the parent's meter is the one you read, and a day-long run needs a ceiling written down before the first turn, not after the first invoice.
+
+| Ticket line | Why it is there | What I check |
+| --- | --- | --- |
+| Cutoff time, in UTC | The clock counts queue and tool waits | Slowest tool call this week, in seconds |
+| Journal before side effects | A restart must not redo finished work | Run the toy above against your real step |
+| Token lifetime vs run length | Deadline does not extend a login | Shortest-lived credential the run touches |
+| Ceiling in tokens | Longer runs can cost more | Parent budget including helpers |
+| Named owner of the revert | A green run is not a reviewed one | A person, written on the ticket |
+
+{{< field-note title="Field note" >}}
+On the Laravel SaaS projects I maintain, the job that worries me is not the clever one. It is the queue worker that sends a mail or writes a payment row, and then a deploy kills it before the job is marked done. Queue workers taught the journal rule long before agents did: before the step touches something real, write down what it is about to do and under which id, and on restart ask the real system first. A 24-hour agent run is a queue worker that can talk. Treat it like one.
+{{< /field-note >}}
 
 ## Two silent stops that are not the sandbox
 
@@ -339,55 +433,7 @@ The caveat is the part a junior developer can use today. Anthropic's article say
 
 That last row is a documented rule, not a guess. A thread expires 5 minutes after its last request, the API deletes it no more than 1 hour after last use, and a continue request on a dead thread returns a 404 (`thread_not_found`) until you send the full conversation again. [Source: https://platform.claude.com/docs/en/build-with-claude/message-threads] So a run that waits on a human review for ten minutes will have one slow turn when it resumes. That is the design, not a regression.
 
-You do not need threads to answer the question. You need two numbers per turn: seconds to first token, and input tokens billed. This script reads a JSONL log of turns and says which problem you have. The sample data below is made up to show the shape of the output, not a measurement.
-
-```python {linenos=inline,hl_lines=[11,"22-27"]}
-#!/usr/bin/env python3
-"""Wait or bill? Read one agent run's turn log and say which one hurts."""
-import json, statistics, sys
-from collections import defaultdict
-from pathlib import Path
-
-
-def report(turns: list[dict]) -> str:
-    by_mode = defaultdict(list)
-    for t in turns:
-        by_mode[t["mode"]].append(t["ttft_ms"])  # create | continue | replay
-
-    lines = []
-    for mode in ("create", "continue", "replay"):
-        if by_mode[mode]:
-            med = statistics.median(by_mode[mode])
-            lines.append(f"{mode:<9} turns={len(by_mode[mode]):<3} median_ttft_ms={med:.0f}")
-
-    replay_share = len(by_mode["replay"]) / len(turns)
-    first, last = turns[0]["billed_input_tokens"], turns[-1]["billed_input_tokens"]
-    lines.append(f"replay_share={replay_share:.0%}")
-    if replay_share > 0.3:
-        lines.append("VERDICT: wait. Threads keep expiring (5-minute gap?).")
-    elif last > first * 5:
-        lines.append("VERDICT: bill. Billed input grows every turn.")
-    else:
-        lines.append("VERDICT: neither. Change nothing yet.")
-    return "\n".join(lines)
-
-
-if __name__ == "__main__":
-    rows = [json.loads(l) for l in Path(sys.argv[1]).read_text().splitlines() if l.strip()]
-    print(report(rows))
-```
-
-Run against a six-turn sample where one turn was replayed after a pause:
-
-```text
-create    turns=1   median_ttft_ms=2100
-continue  turns=4   median_ttft_ms=1025
-replay    turns=1   median_ttft_ms=4800
-replay_share=17%
-VERDICT: bill. Billed input grows every turn.
-```
-
-The sample says the continue turns are fast and the one replay is slow, which is the expected shape. Billed input also went from 42,000 to 310,000 tokens. A loop that keeps every tool result grows like that, and it is the part a thread does not shrink. The two thresholds in the script (30% replays, 5x growth) are my rule of thumb, not a vendor number: change them to fit your own runs. Compare this with the nested-helper budget test earlier on this page: both are numbers a dashboard hides until you log them per turn.
+You do not need threads to answer the question. You need two numbers per turn: seconds to first token, and input tokens billed. Log them for one long run. If the first word is slow while billed input per turn stays flat, you have a wait problem. If the first word is fine while billed input keeps climbing, you have a bill problem, and a thread will not shrink it. The cut-offs are yours to pick from your own runs; I do not have a vendor number for them. Both are numbers a dashboard hides until you log them per turn, like the nested-helper budget earlier on this page.
 
 Three rules I would write on the ticket before turning threads on:
 
@@ -409,9 +455,14 @@ The same rule applies to platform announcements generally: copy the date and the
 4. Store raw tool payloads and the bytes the model saw. If they differ, a human says why.
 5. Stop the run when any of those artifacts is missing. Chat text is not an artifact.
 6. Log two numbers per turn (seconds to first token, input tokens billed) for one long run. Decide wait, bill, or neither from the log before you change a model or a plan.
+7. If a run may last hours, write its cutoff time in UTC on the ticket and find your slowest tool call. A tool result that arrives after the cutoff is rejected.
+8. Pick one agent step that changes something outside your code (mail, payment, deploy). Add the journal from the toy above, and kill the process halfway to see what the restart does.
+9. Write down the shortest-lived credential the run touches. If it expires before the run ends, fix that before the run starts.
 
 ## Further reading
 
+- {{< source href="https://developers.openai.com/api/docs/guides/persistent-reasoning" label="OpenAI — Persistent reasoning guide (beta): deadline, clock tool, steering, crash recovery" >}}
+- {{< source href="https://learn.chatgpt.com/docs/long-running-work" label="ChatGPT Learn — Long-running work: Persistent mode, Goal mode, sandbox and approvals" >}}
 - {{< source href="https://claude.com/resources/articles/message-threads" label="Anthropic — Make long-running agents faster with message threads (2026-11-02)" >}}
 - {{< source href="https://platform.claude.com/docs/en/build-with-claude/message-threads" label="Claude Platform docs — Message threads (expiry, errors, data retention)" >}}
 - {{< source href="https://thenewstack.io/anthropic-claude-message-threads/" label="The New Stack — message threads speed up Claude Code, token bill stays the same" >}}
