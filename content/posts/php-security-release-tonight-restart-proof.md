@@ -1,6 +1,7 @@
 ---
 title: "PHP Says a Critical Fix Lands at 21:00 Tonight, Jakarta Time. Prepare Now, Then Prove the Restart Worked"
 date: 2026-12-17T07:00:00+07:00
+lastmod: 2026-12-18T08:30:00+07:00
 draft: false
 slug: "php-security-release-tonight-restart-proof"
 description: "php.net schedules critical security releases for 14:00 to 14:30 UTC today, 21:00 in Jakarta. What the notice says, a ten-minute prep list, a watcher script, and a check that proves your PHP processes really restarted."
@@ -24,6 +25,12 @@ php.net announced on Dec 16 that critical security releases for every supported 
 <!--more-->
 
 The experience-based judgment I keep coming back to: the question is not whether you installed the patch, it is whether the process that answers your customers is running it.
+
+{{< note type="success" title="Update on Dec 18: the release is out" >}}
+php.net's news item, dated 17 Dec 2026 and read live on Dec 18 at about 08:00 Jakarta time, says: "The PHP development team announces the immediate availability of PHP 8.2.37, PHP 8.3.38, PHP 8.4.29, PHP 8.5.14, and PHP 8.6.1. These are security releases." It asks all 8.2 to 8.6 users "to upgrade". The news item itself lists no CVE numbers or severity ratings; those are on the advisories page and in each version's changelog. The php-src [security advisories page](https://github.com/php/php-src/security/advisories) now lists advisories published Dec 17, with severity labels from Critical to Moderate. I have not yet read each advisory page, so I do not state here which setups the Critical ones need. Read the ones for the features you use, then do the restart proof below.
+
+The Docker Official Image tags for the new versions exist: `8.5.14-fpm`, `8.4.29-fpm`, `8.3.38-fpm` and `8.2.37-fpm` were last pushed between 16:15 and 21:57 UTC on Dec 17, which is 23:15 on Dec 17 to 04:57 on Dec 18 in Jakarta. A tag record shows a push time, not what is inside your image, and I pulled none. Rebuild with a fresh pull, then check the version inside the running container.
+{{< /note >}}
 
 {{< note type="note" title="Written Dec 17 at 08:00 Jakarta time, before the release" >}}
 Everything about the release below comes from php.net as I read it this morning. The two scripts are tested, and the test output is real. The fixed version numbers do not exist yet, so none appear here. Read [the November post](/blog/php-critical-release-tonight-four-checks/) for what a release looks like once the advisories are out.
