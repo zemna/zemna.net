@@ -301,7 +301,7 @@ That is a habit, not a test result. I did not run an agent against a GitLab serv
 6. **Decide about the filter.** If you use the nginx approach, schedule a recheck for the day MR 280416 merges, and look at the page source again after your next GitLab upgrade.
 7. **Set a re-read date.** Check MR 280416 and the opt-out issue again in two weeks. The facts here are one day old.
 
-If you like checks of this size, [a one-task check for a quota claim](/blog/antigravity-custom-agents-quota-one-task-check/) uses the same "read the source, then measure one real thing" shape, and [a 300-second fetch failure that was not a hung model](/blog/a-300-second-webfetch-fail-is-not-a-hung-model/) is a reminder that how an agent fetches a page is its own moving part. The [AI agent operations hub](/ai-agent-operations/), the [developer tools notes](/developer-tools/) and [start here](/start-here/) collect the rest.
+If you like checks of this size, [how to check your Antigravity quota](/blog/antigravity-custom-agents-quota-one-task-check/) uses the same "read the source, then measure one real thing" shape, and [a 300-second fetch failure that was not a hung model](/blog/a-300-second-webfetch-fail-is-not-a-hung-model/) is a reminder that how an agent fetches a page is its own moving part. The [AI agent operations hub](/ai-agent-operations/), the [developer tools notes](/developer-tools/) and [start here](/start-here/) collect the rest.
 
 ## Further reading
 

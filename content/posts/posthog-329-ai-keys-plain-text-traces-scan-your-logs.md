@@ -347,7 +347,7 @@ The same habit shows up in [the hidden note GitLab put on issue pages](/blog/git
 7. **Remove what you no longer use.** PostHog's own list says to delete personal API keys that are no longer in use and to remove unused members and connected services.
 8. **Set a rerun date.** Run the scan weekly from a scheduled job and let the exit code tell you when something new shows up.
 
-If you like checks of this size, [a one-task check for a quota claim](/blog/antigravity-custom-agents-quota-one-task-check/) has the same "read the source, then measure one real thing" shape, and [start here](/start-here/) collects the rest.
+If you like checks of this size, [how to check your Antigravity quota](/blog/antigravity-custom-agents-quota-one-task-check/) has the same "read the source, then measure one real thing" shape, and [start here](/start-here/) collects the rest.
 
 ## Further reading
 
