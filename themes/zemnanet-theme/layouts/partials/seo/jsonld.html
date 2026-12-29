@@ -1,6 +1,6 @@
 {{- $graph := slice -}}
 
-{{- $sameAs := slice (printf "https://x.com/%s" (replace site.Params.twitter "@" "")) (printf "https://instagram.com/%s" (replace site.Params.instagram "@" "")) (printf "https://github.com/%s" site.Params.github) (printf "https://www.linkedin.com/in/%s/" site.Params.linkedin) -}}
+{{- $sameAs := slice (printf "https://x.com/%s" (replace site.Params.twitter "@" "")) (printf "https://www.threads.com/@%s" (replace site.Params.threads "@" "")) (printf "https://instagram.com/%s" (replace site.Params.instagram "@" "")) (printf "https://www.tiktok.com/@%s" (replace site.Params.tiktok "@" "")) (printf "https://github.com/%s" site.Params.github) (printf "https://www.linkedin.com/in/%s/" site.Params.linkedin) -}}
 {{- $person := dict
   "@type" "Person"
   "@id" (printf "%s#person" site.BaseURL)
@@ -9,7 +9,7 @@
   "url" site.BaseURL
   "image" (absURL site.Params.authorAvatar)
   "sameAs" $sameAs
-  "knowsAbout" (slice "AI agents" "Software architecture" "Laravel" "Vue" "DevOps" "Indonesia tech" "Korean tech" "Static publishing")
+  "knowsAbout" (slice "AI coding agents" "Agent reliability" "Software architecture" "Laravel" "Vue" "DevOps" "CI/CD automation")
 -}}
 
 {{- $website := dict
@@ -18,8 +18,8 @@
   "url" site.BaseURL
   "name" site.Title
   "description" site.Params.description
+  "inLanguage" "en"
   "publisher" (dict "@id" (printf "%s#person" site.BaseURL))
-  "potentialAction" (dict "@type" "SearchAction" "target" (printf "%s?search={search_term_string}" site.BaseURL) "query-input" "required name=search_term_string")
 -}}
 {{- $graph = $graph | append $website -}}
 {{- $graph = $graph | append $person -}}
@@ -59,6 +59,7 @@
     "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
     "isPartOf" (dict "@id" (printf "%s#website" site.BaseURL))
     "wordCount" .WordCount
+    "inLanguage" "en"
     "keywords" $keywords
     "articleSection" (.Params.topics | default .Params.categories)
   -}}

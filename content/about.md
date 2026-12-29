@@ -69,7 +69,7 @@ See the curated list on the [Portfolio page](/portfolio/).
 ## Where else to find me
 
 - **X (Twitter)** — [@zemnanet](https://x.com/zemnanet)
-- **Threads** — [@zemna](https://www.threads.net/zemna)
+- **Threads** — [@zemna](https://www.threads.com/@zemna)
 - **LinkedIn** — [linkedin.com/in/zemnanet](https://www.linkedin.com/in/zemnanet/)
 - **TikTok** — [@zemnanet](https://www.tiktok.com/@zemnanet)
 - **Instagram** — [@zemna](https://instagram.com/zemna)

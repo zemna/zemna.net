@@ -11,9 +11,11 @@ This hub collects the posts on agent boundaries, cron verification, repository m
 
 ## Start with the operating contract
 
-1. [The Agent Edit Contract I Use Before a Coding Agent Touches a Repo](/blog/the-agent-edit-contract-i-use-before-a-coding-agent-touches-a-repo/)
-2. [Your Coding Agent Needs a Map, Not a Bigger Context Window](/blog/your-coding-agent-needs-a-map-not-a-bigger-context-window/)
-3. [Long-Running AI Agents: From Demos to Production](/blog/long-running-ai-agents-from-demos-to-production/)
+1. [AGENTS.md vs CLAUDE.md: Which One Does Claude Code Read?](/blog/agents-md-is-not-the-project-instructions/)
+2. [The Agent Edit Contract I Use Before a Coding Agent Touches a Repo](/blog/the-agent-edit-contract-i-use-before-a-coding-agent-touches-a-repo/)
+3. [Your Coding Agent Needs a Map, Not a Bigger Context Window](/blog/your-coding-agent-needs-a-map-not-a-bigger-context-window/)
+4. [Long-Running AI Agents: How to Run One for Hours Safely](/blog/long-running-ai-agents-from-demos-to-production/)
+5. [Git Trailers: What They Are and How to Use Them in a Team](/blog/git-trailers-handoff-contract/)
 
 The goal is simple: the agent should know the repo boundary before it starts, and the human should know what evidence to inspect when it finishes.
 
@@ -32,10 +34,13 @@ For a small team, the practical question is not "which agent is smartest?" The p
 
 ## Keep tools portable
 
-1. [AI Agent Frameworks in 2026: What the Comparison Charts Don't Tell You](/blog/ai-agent-frameworks-in-2026-what-the-comparison-charts-dont-tell-you/)
-2. [The AI Coding Agent Arms Race: Why Model Portability Matters More Than Benchmarks](/blog/ai-agent-frameworks-in-2026-what-the-comparison-charts-dont-tell-you/)
-3. [I Swapped My LLM Backend: The API Call Worked on the First Try](/blog/i-swapped-my-llm-backend-the-api-call-worked-on-the-first-try/)
-4. [Open Weights Just Ate the API Margin](/blog/open-weights-api-margin/)
+1. [AI Agent Frameworks in 2026: How to Choose One](/blog/ai-agent-frameworks-in-2026-what-the-comparison-charts-dont-tell-you/)
+2. [The AI Coding Agent Arms Race: Why Model Portability Matters More Than Benchmarks](/blog/the-ai-coding-agent-arms-race-why-model-portability-matters-more-than-benchmarks/)
+3. [An Auto-Started Codex Background Server Is Not Compatible Settings](/blog/auto-start-is-not-compatible-settings/)
+4. [How to Check Your Antigravity Quota and Reset Time](/blog/antigravity-custom-agents-quota-one-task-check/)
+5. [Claude Code's Sandbox Now Hides Your SSH and Cloud Logins](/blog/claude-code-sandbox-hides-ssh-cloud-logins/)
+6. [I Swapped My LLM Backend: The API Call Worked on the First Try](/blog/i-swapped-my-llm-backend-the-api-call-worked-on-the-first-try/)
+7. [Open Weights Just Ate the API Margin](/blog/open-weights-api-margin/)
 
 The stable asset is not a provider. It is the contract around prompts, tools, tests, fallbacks, and cost.
 

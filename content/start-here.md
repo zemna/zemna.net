@@ -58,6 +58,6 @@ I write from Indonesia as a Korean programmer and software architect. That conte
 ## How to use this site
 
 - Use [Topics](/topics/) when you know the engineering area.
-- Use [Tags](/tags/) when you know the tool or pattern.
+- Use [Blog](/blog/) to browse the full paginated archive.
 - Use [Search](/) from the header when you remember a phrase.
 - Use [RSS](/index.xml) if you prefer quiet updates.

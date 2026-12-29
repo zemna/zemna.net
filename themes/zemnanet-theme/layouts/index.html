@@ -78,26 +78,42 @@
   <div class="zn-container zn-container--default">
     <div class="zn-section__head">
       <div>
-        <h2 class="zn-section__title">Start here</h2>
-        <p class="zn-section__sub">A short path through the core argument of this site: agents need maps, automation needs proof, and tools need exit paths.</p>
+        <h2 class="zn-section__title">Start here — Core reliability guides</h2>
+        <p class="zn-section__sub">Focused guides on AI coding agent reliability, cron and CI verification, and Laravel/Vue production debugging.</p>
       </div>
     </div>
     <div class="zn-grid zn-grid--4 zn-proof-grid">
-      <a class="zn-proof-card" href="/start-here/">
-        <span>Reading path</span>
-        <strong>The guided entry point for the site's core operating argument.</strong>
-      </a>
       <a class="zn-proof-card" href="/ai-agent-operations/">
-        <span>AI operations</span>
-        <strong>Agent contracts, cron proof, zombie detection, and model portability.</strong>
+        <span>AI agent reliability</span>
+        <strong>Zombie detection, progress proof, repo maps, and model portability.</strong>
+      </a>
+      <a class="zn-proof-card" href="/blog/agents-md-is-not-the-project-instructions/">
+        <span>AGENTS.md vs CLAUDE.md</span>
+        <strong>Which instruction file Claude Code actually reads and how to share rules.</strong>
+      </a>
+      <a class="zn-proof-card" href="/blog/ubuntu-latest-is-not-a-tested-runner-image/">
+        <span>CI/CD reliability</span>
+        <strong>Pinning GitHub Actions ubuntu-latest and catching silent CI regressions.</strong>
+      </a>
+      <a class="zn-proof-card" href="/blog/git-trailers-handoff-contract/">
+        <span>Agent handoff</span>
+        <strong>Using Git trailers for verifiable multi-agent and team handoffs.</strong>
+      </a>
+      <a class="zn-proof-card" href="/blog/auto-start-is-not-compatible-settings/">
+        <span>Agent settings</span>
+        <strong>Why an auto-started background coding server can ignore expected settings.</strong>
+      </a>
+      <a class="zn-proof-card" href="/blog/antigravity-custom-agents-quota-one-task-check/">
+        <span>Antigravity quota</span>
+        <strong>How to check Antigravity usage limits and reset windows cleanly.</strong>
       </a>
       <a class="zn-proof-card" href="/laravel-vue-saas/">
-        <span>Laravel/Vue SaaS</span>
-        <strong>State ownership, UI correctness, cron artifacts, and rollback habits.</strong>
+        <span>Laravel &amp; Vue SaaS</span>
+        <strong>Vue 3.6 Vapor mode, TanStack Table v9, Vue Query, and Laravel production fixes.</strong>
       </a>
-      <a class="zn-proof-card" href="/developer-tools/">
-        <span>Developer tools</span>
-        <strong>Tool choices, model backends, design systems, and exit paths.</strong>
+      <a class="zn-proof-card" href="/start-here/">
+        <span>Full reading path</span>
+        <strong>Guided entry point across all hubs, tools, and architecture notes.</strong>
       </a>
     </div>
   </div>
@@ -109,9 +125,9 @@
     <div class="zn-section__head">
       <div>
         <h2 class="zn-section__title">Latest writing</h2>
-        <p class="zn-section__sub">One post per day. Mon&nbsp;=&nbsp;news · Tue&nbsp;=&nbsp;code · Wed&nbsp;=&nbsp;Indonesia · Thu&nbsp;=&nbsp;tools · Fri&nbsp;=&nbsp;debate · Sat&nbsp;=&nbsp;build · Sun&nbsp;=&nbsp;free.</p>
+        <p class="zn-section__sub">Verified engineering guides on AI coding agents, automation reliability, and Laravel/Vue debugging.</p>
       </div>
-      <a class="zn-button zn-button--ghost" href="/blog/">All posts →</a>
+      <a class="zn-button zn-button--ghost" href="/blog/">All {{ len (where .Site.RegularPages "Section" "posts") }} posts →</a>
     </div>
 
     {{- $posts := where .Site.RegularPages "Section" "posts" }}
@@ -119,7 +135,7 @@
 
     {{- if gt (len $sorted) 0 }}
     {{- $featured := index $sorted 0 }}
-    {{- $rest := after 1 $sorted }}
+    {{- $rest := first 9 (after 1 $sorted) }}
 
     {{- /* Featured post (large, side-by-side) */ -}}
     <article class="zn-featured">
@@ -225,7 +241,7 @@
     <div class="zn-subscribe">
       <span class="zn-subscribe__eyebrow">Stay in the loop</span>
       <h2 class="zn-subscribe__title">No newsletter. RSS only.</h2>
-      <p class="zn-subscribe__desc">This blog doesn't collect emails. Subscribe via <a href="/index.xml">RSS</a> or follow on <a href="https://x.com/zemnanet" rel="me noopener">X</a>, <a href="https://www.threads.net/zemna" rel="me noopener">Threads</a>, <a href="https://www.linkedin.com/in/zemnanet/" rel="me noopener">LinkedIn</a>, <a href="https://www.tiktok.com/@zemnanet" rel="me noopener">TikTok</a>, or <a href="https://instagram.com/zemna" rel="me noopener">Instagram</a>. New posts ship every day.</p>
+      <p class="zn-subscribe__desc">This blog doesn't collect emails. Subscribe via <a href="/index.xml">RSS</a> or follow on <a href="https://x.com/zemnanet" rel="me noopener">X</a>, <a href="https://www.threads.com/@zemna" rel="me noopener">Threads</a>, <a href="https://www.linkedin.com/in/zemnanet/" rel="me noopener">LinkedIn</a>, <a href="https://www.tiktok.com/@zemnanet" rel="me noopener">TikTok</a>, or <a href="https://instagram.com/zemna" rel="me noopener">Instagram</a>. New verified guides ship weekly.</p>
     </div>
   </div>
 </section>

@@ -13,8 +13,6 @@ seo:
     - "model backend switching"
 ---
 
-# I Swapped My LLM Backend — The API Call Worked on the First Try
-
 The migration took eleven minutes. The fallout took three weeks. I switched our production agent from GPT-4o to a cheaper model on a Tuesday afternoon, confirmed the health check passed, and pushed it live. The API returned 200. The response body was valid JSON. Everything looked fine. It was not fine. Over the next twenty-one days, I watched our error rate climb 340%, our RAG pipeline silently return garbage, and our "deterministic" eval suite give everything a pass because it was never actually measuring what I thought it was. This post is about what breaks when you swap an LLM mid-project — not the API layer, which is the easy part, but everything built on top of it.
 
 ![Day 1 vs Day 21 — API 200 OK vs +340% error rate](/img/i-swapped-my-llm-backend-1.png)

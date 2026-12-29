@@ -57,6 +57,9 @@
 
 {{- /* Canonical */ -}}
 <link rel="canonical" href="{{ .Permalink }}">
+{{- if or (eq .Type "tags") (eq .Section "tags") }}
+<meta name="robots" content="noindex, follow">
+{{- end }}
 
 {{- /* Author */ -}}
 <meta name="author" content="{{ .Site.Params.author }}">

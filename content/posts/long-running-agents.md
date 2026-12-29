@@ -470,5 +470,8 @@ The same rule applies to platform announcements generally: copy the date and the
 - {{< source href="https://github.com/openai/codex/releases/tag/rust-v0.151.0" label="Codex CLI notes: sandbox after /cd, nested tokens, MCP rewrite" >}}
 - {{< source href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" label="Anthropic — Effective harnesses for long-running agents" >}}
 - {{< source href="https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways" label="Faros — AI acceleration whiplash takeaways" >}}
+- [Your AI Agent Pipeline Has No Zombie Detection](/blog/your-ai-agent-pipeline-has-no-zombie-detection-heres-how-to-add-it/)
+- [claude -p Exit Code 0 but Nothing Happened: How to Catch It](/blog/claude-p-exit-0-skipped-step/)
+- [Git Trailers: What They Are and How to Use Them in a Team](/blog/git-trailers-handoff-contract/)
+- [An Auto-Started Codex Background Server Is Not Compatible Settings](/blog/auto-start-is-not-compatible-settings/)
 - [A green cron exit is not a finished job](/blog/a-green-cron-exit-is-not-a-finished-job/)
-- [Five things I refused this week](/blog/five-refusals-this-week/)

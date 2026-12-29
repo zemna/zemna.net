@@ -27,15 +27,10 @@
           {{- end }}
         </nav>
 
-        {{- /* Category + Tags badges */ -}}
+        {{- /* Category badge (tags live cleanly in footer only, avoiding duplicate thin links) */ -}}
         <div class="zn-article__hero-badges">
           {{- with index (.Params.topics | default .Params.categories) 0 }}
           <span class="zn-card__category zn-card__category--{{ . | urlize }}">{{ . }}</span>
-          {{- end }}
-          {{- with .Params.tags }}
-          {{- range . }}
-          <a class="zn-article__hero-tag" href="/tags/{{ . | urlize }}/">#{{ . }}</a>
-          {{- end }}
           {{- end }}
         </div>
 
