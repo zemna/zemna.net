@@ -12,7 +12,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', '{{ . }}');
+  // Count visits on the real address only, not on *.pages.dev copies or local previews
+  if (location.hostname === '{{ (urls.Parse site.BaseURL).Hostname }}') gtag('config', '{{ . }}');
 </script>
 {{- end }}
 {{- /* Ahrefs and Clarity wait until the page has loaded, so they never slow down reading */ -}}

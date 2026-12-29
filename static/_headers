@@ -1,0 +1,5 @@
+# The site lives at zemna.net. Keep the Cloudflare copies out of search results.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
