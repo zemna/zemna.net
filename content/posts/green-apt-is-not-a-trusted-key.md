@@ -1,9 +1,10 @@
 ---
-title: "A Green apt Update Is Not a Trusted Key After Saturday"
+title: "GitHub CLI apt Key Expired: Fix EXPKEYSIG and NO_PUBKEY"
 date: 2026-09-05T07:00:00+07:00
 draft: false
 slug: "green-apt-is-not-a-trusted-key"
-description: "GitHub CLI’s Linux signing key expires Saturday 5 September 2026. Last night’s green apt update is not a trusted keyring. Name the owner of the image before the next CI layer runs apt."
+description: "The GitHub CLI signing key for apt and rpm expired on September 5, 2026. Replace the keyring file and fix Docker and CI builds that still fail."
+answer: "The key that signs GitHub CLI's Linux packages expired on September 5, 2026. If `apt update` shows `EXPKEYSIG` or `NO_PUBKEY` for cli.github.com, download the new `githubcli-archive-keyring.gpg` to the path named in `signed-by=`, then run `apt update` again. In Docker, rebuild the layer that added the key. Do not turn off signature checks."
 topics: ["devops"]
 tags: ["github-cli", "apt", "gpg", "linux-packages", "docker", "change-control", "ci"]
 cover: /covers/green-apt-is-not-a-trusted-key.png

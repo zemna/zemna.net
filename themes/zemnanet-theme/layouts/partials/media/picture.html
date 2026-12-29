@@ -1,15 +1,42 @@
+{{- /*
+  picture.html - responsive image.
+  Covers (/covers/*) are resized at build time: 480/800/1200px WebP plus a JPG fallback.
+  Other images keep their own WebP file. Width and height are always written, so nothing jumps.
+  Params: src, alt, loading, class, ariaHidden, sizes, priority
+*/ -}}
 {{- $src := .src -}}
 {{- $alt := .alt | default "" -}}
 {{- $loading := .loading | default "lazy" -}}
 {{- $class := .class | default "" -}}
 {{- $ariaHidden := .ariaHidden | default false -}}
-{{- $webp := replaceRE `\.(png|jpg|jpeg)$` ".webp" $src -}}
-{{- $hasWebp := and (ne $webp $src) (fileExists (printf "static%s" $webp)) -}}
-{{- if $hasWebp -}}
+{{- $sizes := .sizes | default "(max-width: 640px) 100vw, 400px" -}}
+{{- $priority := .priority | default false -}}
+{{- $cover := false -}}
+{{- if hasPrefix (strings.TrimPrefix "/" $src) "covers/" -}}
+  {{- with resources.Get (strings.TrimPrefix "/" $src) -}}{{- $cover = . -}}{{- end -}}
+{{- end -}}
+{{- if $cover -}}
+  {{- $srcset := slice -}}
+  {{- range $w := slice 480 800 1200 -}}
+    {{- if le $w $cover.Width -}}
+      {{- $img := $cover.Resize (printf "%dx webp q75" $w) -}}
+      {{- $srcset = $srcset | append (printf "%s %dw" $img.RelPermalink $img.Width) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $jpg := partialCached "media/share-image.html" $src $src -}}
+<picture{{ with $class }} class="{{ . }}"{{ end }}>
+  <source srcset="{{ delimit $srcset ", " }}" sizes="{{ $sizes }}" type="image/webp">
+  <img src="{{ $jpg.RelPermalink }}" width="{{ $jpg.Width }}" height="{{ $jpg.Height }}" alt="{{ $alt }}" loading="{{ $loading }}" decoding="async"{{ if $priority }} fetchpriority="high"{{ end }}{{ if $ariaHidden }} aria-hidden="true"{{ end }}>
+</picture>
+{{- else -}}
+  {{- $webp := replaceRE `\.(png|jpg|jpeg)$` ".webp" $src -}}
+  {{- $hasWebp := and (ne $webp $src) (fileExists (printf "static%s" $webp)) -}}
+  {{- if $hasWebp -}}
 <picture{{ with $class }} class="{{ . }}"{{ end }}>
   <source srcset="{{ $webp | relURL }}" type="image/webp">
   <img src="{{ $src | relURL }}" alt="{{ $alt }}" loading="{{ $loading }}" decoding="async"{{ if $ariaHidden }} aria-hidden="true"{{ end }}>
 </picture>
-{{- else -}}
+  {{- else -}}
 <img{{ with $class }} class="{{ . }}"{{ end }} src="{{ $src | relURL }}" alt="{{ $alt }}" loading="{{ $loading }}" decoding="async"{{ if $ariaHidden }} aria-hidden="true"{{ end }}>
+  {{- end -}}
 {{- end -}}

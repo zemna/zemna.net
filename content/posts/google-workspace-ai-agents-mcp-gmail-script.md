@@ -1,9 +1,10 @@
 ---
-title: "From Feb 1, Google Says AI Agents Must Use Its Workspace MCP Servers. Does Your Gmail Script Count?"
+title: "Google Workspace MCP Server Rule: Does Your Script Count?"
 date: 2026-11-28T07:00:00+07:00
 draft: false
 slug: "google-workspace-ai-agents-mcp-gmail-script"
-description: "Google's Workspace AI Tools Addendum takes effect Feb 1, 2027. A tool driven by an AI model must use Google's MCP servers. Three questions, a scanner, and the Gmail tool list."
+description: "From February 1, 2027, Google wants AI agents to reach Gmail, Drive and Calendar through its MCP servers. Three questions tell you if your script counts."
+answer: "From February 1, 2027, Google's terms say a tool driven by an AI model must reach Gmail, Drive and Calendar through Google's own MCP servers. A plain script with no AI model in it is not what the rule describes. If a model decides anything inside your script, plan to switch. The free Standard tier allows up to 5,000 requests a day per project and product."
 topics: ["ai-agents"]
 tags: ["google-workspace", "gmail-api", "mcp", "oauth", "ai-agents", "apps-script", "api-quotas"]
 cover: /covers/google-workspace-ai-agents-mcp-gmail-script.png

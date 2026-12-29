@@ -1,6 +1,7 @@
 ---
-title: "Git trailers turn a commit into a handoff contract"
-description: "Use Git trailers, CI checks, and Git notes to make each commit carry a compact, reviewable handoff record."
+title: "Git Trailers: What They Are and How to Use Them in a Team"
+description: "Git trailers are the Key: value lines at the end of a commit message. See how to add them, read them back and check them in CI."
+answer: "Git trailers are `Key: value` lines at the end of a commit message, such as `Reviewed-by: Ana`. Git can add and read them with `git interpret-trailers`, so a script or a CI job can use them. Teams use them to record who reviewed a change, how it was tested and where the runbook is."
 date: 2026-07-20T07:00:00+07:00
 draft: false
 slug: git-trailers-handoff-contract

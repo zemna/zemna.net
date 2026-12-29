@@ -1,9 +1,10 @@
 ---
-title: "PHP 8.5.9 is a runtime patch contract, not an app deploy"
+title: "PHP 8.5.9 Security Release: Is Your Server Really Patched?"
 date: 2026-07-30T07:00:00+07:00
 draft: false
 slug: "php-8-5-9-runtime-patch-inventory"
-description: "PHP 8.5.9 fixes CVE-2026-17543 in pgsql and other security issues. A green Laravel deploy does not prove the hosts, CI images, workers, and base containers actually run the patched binary."
+description: "PHP 8.5.9 fixed a PostgreSQL SQL injection bug, CVE-2026-17543. See how to check every place PHP runs: web, queue workers, cron and Docker images."
+answer: "PHP 8.5.9, from July 30, 2026, fixed CVE-2026-17543, an SQL injection bug in the PostgreSQL extension, and other security bugs. Deploying your Laravel app does not update PHP itself. Run `php -v` in every place PHP runs: the web server, queue workers, cron and Docker images. Newer 8.5 releases exist, so install the latest one."
 topics: ["backend-infrastructure"]
 tags: ["php", "php-8-5-9", "laravel", "postgresql", "cve-2026-17543", "runtime-patching", "devops", "security"]
 cover: /covers/php-8-5-9-runtime-patch-inventory.png

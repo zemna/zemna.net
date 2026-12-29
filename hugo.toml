@@ -151,8 +151,15 @@ summaryLength = 35
     isPlainText = true
     isHTML = false
 
+  # llms.txt: a plain index of the site for AI assistants (https://llmstxt.org)
+  [outputFormats.LLMS]
+    mediatype = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
+
 [outputs]
-  home = ["HTML", "RSS", "JSON"]
+  home = ["HTML", "RSS", "JSON", "LLMS"]
   section = ["HTML", "RSS"]
   taxonomy = ["HTML", "RSS"]
   term = ["HTML", "RSS"]
@@ -243,3 +250,9 @@ summaryLength = 35
 [[module.mounts]]
   source = "assets"
   target = "assets"
+
+# Covers are also mounted as assets so templates can make small WebP sizes
+# and a light JPG for social cards from the same source file.
+[[module.mounts]]
+  source = "static/covers"
+  target = "assets/covers"

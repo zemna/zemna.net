@@ -1,6 +1,6 @@
 ---
 title: "The AI Coding Agent Arms Race — Why Model Portability Matters More Than Benchmarks"
-slug: "ai-agent-frameworks-in-2026-what-the-comparison-charts-dont-tell-you"
+slug: "the-ai-coding-agent-arms-race-why-model-portability-matters-more-than-benchmarks"
 date: 2026-06-23T07:00:00+07:00
 lastmod: 2026-07-27T08:00:00+07:00
 draft: false

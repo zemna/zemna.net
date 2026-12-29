@@ -1,9 +1,10 @@
 ---
-title: "Antigravity Custom Agents Burn Quota Faster, and a Project Collaborator Says It's Intentional: A One-Task Check"
+title: "Antigravity Quota Running Out Fast? Check Custom Agents"
 date: 2026-11-30T07:00:00+07:00
 draft: false
 slug: "antigravity-custom-agents-quota-one-task-check"
-description: "A collaborator on Google's Antigravity CLI repo says custom agents draw quota at a higher rate on purpose. Two users measured about 4x, one saw none. Here is a one-task check for your own plan."
+description: "Custom agents in Google Antigravity use quota faster on purpose, about 4 times in two users' tests. Here is how to measure it on your own plan."
+answer: "If your Antigravity quota runs out early, check whether you use a custom agent. A project collaborator confirmed that custom agents use quota at a higher rate on purpose. Two users measured about 4 times the normal rate, and one on an Enterprise Plus project saw no difference. Run one real task with and without `--agent` to see your own number."
 topics: ["developer-tools"]
 tags: ["antigravity-cli", "google-antigravity", "gemini", "custom-agents", "quota", "usage-limits", "coding-agents", "cost-control"]
 cover: /covers/antigravity-custom-agents-quota-one-task-check.png

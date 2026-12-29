@@ -10,3 +10,15 @@
 /posts /blog/ 301
 /posts/ /blog/ 301
 /posts/* /blog/:splat 301
+/blog/vue-3.6-vapor-mode-no-virtual-dom-no-rewrite /blog/vue-3-6-vapor-mode-no-virtual-dom-no-rewrite/ 301
+/blog/vue-3.6-vapor-mode-no-virtual-dom-no-rewrite/ /blog/vue-3-6-vapor-mode-no-virtual-dom-no-rewrite/ 301
+/blog/agent-edit-contract /blog/the-agent-edit-contract-i-use-before-a-coding-agent-touches-a-repo/ 301
+/blog/agent-edit-contract/ /blog/the-agent-edit-contract-i-use-before-a-coding-agent-touches-a-repo/ 301
+/blog/artifact-health-checks-for-agent-cron-jobs /blog/your-cron-job-is-not-healthy-until-the-artifact-proves-it/ 301
+/blog/artifact-health-checks-for-agent-cron-jobs/ /blog/your-cron-job-is-not-healthy-until-the-artifact-proves-it/ 301
+/blog/beta-library-exit-path /blog/before-you-adopt-a-beta-library-prove-the-exit-path/ 301
+/blog/beta-library-exit-path/ /blog/before-you-adopt-a-beta-library-prove-the-exit-path/ 301
+/blog/coding-agent-needs-a-map /blog/your-coding-agent-needs-a-map-not-a-bigger-context-window/ 301
+/blog/coding-agent-needs-a-map/ /blog/your-coding-agent-needs-a-map-not-a-bigger-context-window/ 301
+/blog/parallel-ai-agents-on-a-shared-checkout-the-lease-co /blog/parallel-ai-agents-on-a-shared-checkout-the-lease-contract-you-need/ 301
+/blog/parallel-ai-agents-on-a-shared-checkout-the-lease-co/ /blog/parallel-ai-agents-on-a-shared-checkout-the-lease-contract-you-need/ 301

@@ -1,9 +1,10 @@
 ---
-title: "A pnpm Install Could Fail Once and Pass on Re-run, and a Deploy Could Ship Without a Package. I Ran Both on Two Versions"
+title: "pnpm --frozen-lockfile Fails in CI, Then Passes on Re-run"
 date: 2026-12-26T07:00:00+07:00
 draft: false
 slug: "pnpm-frozen-install-fails-once-passes-on-rerun"
-description: "A frozen pnpm install could fail once and pass on the re-run, and a deploy could ship a folder missing a package. I ran six cases on pnpm 12.30.1 and 12.31.0 and built a CI guard that catches both."
+description: "Why pnpm install --frozen-lockfile can fail once and pass on the second run, how a deploy can miss a package, and a CI check that catches both."
+answer: "If `pnpm install --frozen-lockfile` fails with `ERR_PNPM_NO_LOCKFILE` and passes on a re-run, the first run probably wrote the missing `pnpm-lock.yaml` for you. pnpm 12.30.1 does this when a `node_modules` folder is left over. Version 12.31.0 fixed it. Commit the lockfile, update pnpm, and do not retry a failed install."
 topics: ["developer-tools"]
 tags: ["pnpm", "lockfile", "ci", "docker", "frozen-lockfile", "pnpm-deploy", "node"]
 cover: /covers/pnpm-frozen-install-fails-once-passes-on-rerun.png

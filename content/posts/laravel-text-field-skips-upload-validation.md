@@ -1,9 +1,10 @@
 ---
-title: "A Plain Text Field Can Make Laravel Skip Your Upload Rules. I Ran One Request on Four Versions"
+title: "Laravel File Upload Validation Can Be Skipped: The Fix"
 date: 2026-12-24T07:00:00+07:00
 draft: false
 slug: "laravel-text-field-skips-upload-validation"
-description: "A text value and an upload with the same name can make Laravel validate nothing while hasFile() still finds the file. I ran one request on four versions and listed which paths are now blocked and which are not."
+description: "A text field with the same name as an upload could make Laravel skip your file rules. Fixed in 13.49.0 and 12.78.0. See the test and what is still open."
+answer: "Update to Laravel 13.49.0 or 12.78.0. Before that, a request with a text value and a file under the same name could pass your `image` or `max` rule, because Laravel checked the text and then saved the file. One case stays open on 12.78.0: a hand-written `Validator::make($request->all())` with a nested file field."
 topics: ["laravel"]
 tags: ["laravel", "validation", "file-uploads", "php", "composer", "phpunit", "code-review"]
 cover: /covers/laravel-text-field-skips-upload-validation.png

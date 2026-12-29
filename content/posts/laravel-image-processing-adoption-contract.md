@@ -1,9 +1,10 @@
 ---
-title: "Laravel Image Processing Is an Adoption Contract, Not an Upload Feature"
+title: "Laravel Image Processing: Resize Uploads the Safe Way"
 date: 2026-07-16T07:00:00+07:00
 draft: false
 slug: "laravel-image-processing-adoption-contract"
-description: "A Laravel image workflow should preserve originals, produce deterministic variants, isolate processing behind a seam, and remain operable after the demo is gone."
+description: "How to handle image uploads in Laravel: keep the original, create resized versions in a queued job, and change sizes later without breaking pages."
+answer: "Save the original upload first and never overwrite it. Then create each size, such as a 320-pixel avatar, in a queued job so the upload request stays fast. Give every size a versioned name like `avatar-320-v1`. When you change a crop later, make `v2` next to it and switch over, and you can always go back."
 topics: ["laravel", "architecture", "image-processing"]
 tags: ["laravel", "php", "queues", "filesystem", "testing"]
 cover: "/covers/laravel-image-processing-adoption-contract.png"

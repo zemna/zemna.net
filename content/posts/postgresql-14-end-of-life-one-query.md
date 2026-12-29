@@ -1,9 +1,10 @@
 ---
-title: "PostgreSQL 14 Is End of Life: One Query to Check Your Version, and What to Reindex After the Update"
+title: "PostgreSQL 14 End of Life: Check Your Version and Upgrade"
 date: 2026-11-15T06:00:00+07:00
 draft: false
 slug: "postgresql-14-end-of-life-one-query"
-description: "PostgreSQL 14 got its final release on Thursday, Nov 12, 2026. One query tells you which version you run, and one short list tells you what to reindex after you update."
+description: "PostgreSQL 14 reached end of life on November 12, 2026. Check your version with one query, then see what to update and what to reindex."
+answer: "PostgreSQL 14 reached end of life on November 12, 2026. Version 14.25 was its last release, so new security bugs will not be fixed. Run `SHOW server_version;` on the database your app really uses. If it says 14, update to 14.25 first and then plan the move to a supported version, 15 to 19."
 topics: ["backend"]
 tags: ["postgresql", "end-of-life", "security-update", "reindex", "pg-upgrade", "database", "laravel", "patch-management"]
 cover: /covers/postgresql-14-end-of-life-one-query.png

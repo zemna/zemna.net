@@ -1,9 +1,10 @@
 ---
-title: "Your Cloudflare Worker Can Email You Alerts on the Free Plan. It Cannot Email Anyone Else"
+title: "Cloudflare Email Sending on the Free Plan: Who Can You Email?"
 date: 2026-11-27T07:00:00+07:00
 draft: false
 slug: "cloudflare-email-sending-free-plan-verified-only"
-description: "Cloudflare put Email Sending on the Workers Free plan on Nov 24, but only for verified destination addresses. A tested sender, a grep for sends that only work for you, and one alert to run on Monday."
+description: "Cloudflare Email Sending works on the Workers Free plan, but only to addresses you verified. See the error your users trigger and how to find it early."
+answer: "On the Workers Free plan, Cloudflare Email Sending can only send to addresses you have verified in your account. That is fine for alerts to yourself. A signup or password email to a real user fails with `E_RECIPIENT_PLAN_RESTRICTED`. To email anyone else you need the Workers Paid plan."
 topics: ["devops"]
 tags: ["cloudflare", "cloudflare-workers", "email-sending", "workers-free-plan", "transactional-email", "alerts", "error-handling"]
 cover: /covers/cloudflare-email-sending-free-plan-verified-only.png

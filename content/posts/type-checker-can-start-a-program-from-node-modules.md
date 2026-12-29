@@ -1,9 +1,10 @@
 ---
-title: "Your Type Checker Can Now Start a Program From node_modules. I Tested What It Can See"
+title: "TypeScript 7 and Vue: tsc --runExternalCode vs vue-tsc"
 date: 2026-12-22T07:00:00+07:00
 draft: false
 slug: "type-checker-can-start-a-program-from-node-modules"
-description: "TypeScript's tsc can now launch a content mapper from node_modules when you pass --runExternalCode. A throwaway test shows what starts, what it inherits, and which Vue setup works today."
+description: "TypeScript 7.1 can check .vue files through a content mapper with tsc --runExternalCode. See which setup works, what fails, and the security catch."
+answer: "TypeScript 7.1 can check `.vue` files without `vue-tsc`, through a plugin called a content mapper and the flag `tsc --runExternalCode`. In my test it worked with `@vue/content-mapper@alpha`, and the default install without `@alpha` checked nothing. The flag starts a program from `node_modules` that can read your environment variables, so do not use it in a job that holds deploy keys."
 topics: ["frontend"]
 tags: ["typescript", "tsc", "vue", "vue-tsc", "content-mappers", "ci", "node-modules", "change-control"]
 cover: /covers/type-checker-can-start-a-program-from-node-modules.png

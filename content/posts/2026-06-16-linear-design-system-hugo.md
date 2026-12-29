@@ -1,9 +1,9 @@
 ---
-title: "How I Dissected 54 Design Systems and Transplanted Linear.app DNA Into My Hugo Blog in One Day"
+title: "Linear Design System: How I Used It on My Hugo Blog"
 date: 2026-06-16T18:00:00+07:00
 draft: false
 slug: "linear-design-system-hugo"
-description: "How a Hugo blog adopted a token-driven design system from real references, turning brand choices into reusable CSS and publishing rules."
+description: "The parts of Linear's design system that made my Hugo blog look better: a near-black background, three font weights and soft borders, with the CSS."
 cover: "covers/linear-design-system.png"
 topics: ["build"]
 tags: ["design-system", "hugo", "linear", "css", "ai-agent", "build-in-public", "hermes"]

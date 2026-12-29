@@ -38,7 +38,11 @@
 {{- if .IsHome -}}
   {{- $graph = $graph | append (dict "@type" "ProfilePage" "@id" (printf "%s#profile" site.BaseURL) "url" site.BaseURL "name" (printf "%s profile" site.Params.author) "mainEntity" (dict "@id" (printf "%s#person" site.BaseURL))) -}}
 {{- else if and .IsPage (eq .Section "posts") -}}
-  {{- $image := cond (isset .Params "cover") (absURL .Params.cover) (absURL "og-default.png") -}}
+  {{- $image := absURL "og-default.png" -}}
+  {{- with .Params.cover -}}
+    {{- $image = absURL . -}}
+    {{- with partialCached "media/share-image.html" . . }}{{ $image = .Permalink }}{{ end -}}
+  {{- end -}}
   {{- $keywords := slice -}}
   {{- with .Params.tags }}{{- $keywords = $keywords | append . -}}{{- end -}}
   {{- with .Params.topics }}{{- $keywords = $keywords | append . -}}{{- end -}}

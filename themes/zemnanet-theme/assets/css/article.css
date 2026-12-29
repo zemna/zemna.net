@@ -133,6 +133,21 @@
   background: var(--zn-surface-4);
 }
 
+.zn-answer {
+  margin: 0 0 var(--zn-space-8);
+  padding: var(--zn-space-5) var(--zn-space-6);
+  border: 1px solid var(--zn-border-default, rgba(255, 255, 255, 0.12));
+  border-radius: var(--zn-radius-lg);
+  background: var(--zn-surface-2);
+}
+.zn-prose .zn-answer p { margin: 0; }
+.zn-prose .zn-answer .zn-answer__label {
+  margin-bottom: var(--zn-space-2);
+  color: var(--zn-text-300);
+  font-size: var(--zn-text-label);
+  font-weight: var(--zn-wt-ui);
+}
+
 .zn-field-note {
   margin: var(--zn-space-8) 0;
   padding: var(--zn-space-5) var(--zn-space-6);
@@ -377,6 +392,7 @@
 }
 
 /* ---- Prose (article body — refined typography) ---- */
+.zn-prose p, .zn-prose li { overflow-wrap: anywhere; }
 .zn-prose {
   max-width: 100%;
   font-size: var(--zn-text-body);

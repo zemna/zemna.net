@@ -1,9 +1,10 @@
 ---
-title: "A 300-Second WebFetch Fail Is Not a Hung Model"
+title: "Claude Code WebFetch Timeout: Why It Fails After 5 Minutes"
 date: 2026-09-16T07:00:00+07:00
 draft: false
 slug: "a-300-second-webfetch-fail-is-not-a-hung-model"
-description: "A red WebFetch at five minutes is a download deadline, not a stuck model. Print the named CLI pin, the deadline env, and the named owner before you page the model."
+description: "Claude Code's WebFetch now stops after 300 seconds. See what the error means, how to change the limit, and why the model is not the problem."
+answer: "Claude Code stops a WebFetch after 300 seconds, so a page that never finishes loading ends as an error. The model did not hang. To change the limit, set `CLAUDE_CODE_WEBFETCH_DEADLINE_MS` in milliseconds and restart Claude Code; `0` removes it. Before you raise it, open the same address with `curl`, because the slow part is usually the website."
 topics: ["tutorials"]
 tags: ["claude-code", "webfetch", "coding-agents", "timeouts", "change-control"]
 cover: /covers/a-300-second-webfetch-fail-is-not-a-hung-model.png

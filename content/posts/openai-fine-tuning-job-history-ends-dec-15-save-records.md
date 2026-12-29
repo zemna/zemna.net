@@ -1,9 +1,10 @@
 ---
-title: "OpenAI Stops Showing Fine-Tuning Job History on Dec 15. Which Records Do You Still Need?"
+title: "OpenAI Fine-Tuning Shutdown: What Still Works After Dec 15"
 date: 2026-12-15T07:00:00+07:00
 draft: false
 slug: "openai-fine-tuning-job-history-ends-dec-15-save-records"
-description: "From Dec 15, OpenAI's self-serve fine-tuning API and dashboard tab go away, and so does the job list. Here is a script that saves every job record, and a grep that finds the model IDs your code still calls."
+description: "OpenAI ended self-serve fine-tuning on December 15, 2026. Your fine-tuned models still answer for now. See what stopped and how to find your model IDs."
+answer: "OpenAI ended self-serve fine-tuning on December 15, 2026. You can no longer create jobs or look up old ones. Models you already trained keep answering through the Chat Completions and Responses APIs until their base model shuts down. Search your code for model names that start with `ft:` and check the shutdown date of each base model."
 topics: ["developer-tools"]
 tags: ["openai", "fine-tuning", "deprecation", "api-lifecycle", "data-export", "python", "model-ids", "maintenance"]
 cover: /covers/openai-fine-tuning-job-history-ends-dec-15-save-records.png

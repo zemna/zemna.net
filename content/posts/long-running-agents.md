@@ -1,10 +1,11 @@
 ---
-title: "Long-Running AI Agents in Production: What Survives a Crash at Hour 23 of a 24-Hour Run?"
+title: "Long-Running AI Agents: How to Run One for Hours Safely"
 date: 2026-06-19T07:00:00+07:00
 lastmod: 2026-12-14T08:20:00+07:00
 draft: false
 slug: "long-running-ai-agents-from-demos-to-production"
-description: "Long-running AI agents can now run for 24 hours. The clock counts queue time and tool waits, and a crash at hour 23 must not repeat a finished change. Here is the ticket I write first."
+description: "Long-running AI agents can now work for up to 24 hours. See what goes wrong, how to save progress, and why a crash must not repeat a finished change."
+answer: "A long-running agent is safe when it can stop at any point and continue without repeating work. Give it one feature at a time, make it commit to Git after each step, and keep a progress file the next session must read. Watch the clock too: in OpenAI's 24-hour mode, time in the queue and time waiting for your tools both count."
 topics: ["ai-agents", "software-engineering", "devops", "llm"]
 tags: ["coding-agents", "sandbox", "long-running-agents", "token-budget", "mcp", "code-review", "persistent-mode", "deadline"]
 cover: /covers/long-running-agents.png

@@ -1,9 +1,10 @@
 ---
-title: "A Header From Outside Could Change the Host in Your Laravel Links. I Ran 13.45 and 13.46 Side by Side"
+title: "Laravel X-Forwarded-Prefix Bug: Wrong Host in Your Links"
 date: 2026-12-09T07:00:00+07:00
 draft: false
 slug: "laravel-forwarded-prefix-link-host-check"
-description: "Laravel 13.46.0 and 12.76.0 stop a proxy header from rewriting the host in generated links. A side-by-side run of the old and new code, three questions that tell you if you are exposed, and a one-minute staging check."
+description: "A forwarded header could change the host in links that Laravel generates. Fixed in 13.46.0 and 12.76.0. Three questions tell you if you were exposed."
+answer: "Update to Laravel 13.46.0 or 12.76.0, or later. Before that, an `X-Forwarded-Prefix` header could change the host in links your app creates. You were exposed only if your app trusts the proxy, the proxy passes a visitor's header on, and the link is built from the request host."
 topics: ["laravel"]
 tags: ["laravel", "php", "trusted-proxies", "nginx", "url-generation", "security", "composer"]
 cover: /covers/laravel-forwarded-prefix-link-host-check.png

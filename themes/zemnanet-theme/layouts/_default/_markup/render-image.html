@@ -2,15 +2,19 @@
 {{- $alt := .Text | plainify -}}
 {{- $title := .Title | plainify -}}
 {{- $webp := replaceRE `\.(png|jpg|jpeg)$` ".webp" $src -}}
+{{- $dim := "" -}}
+{{- if and (hasPrefix $src "/") (findRE `\.(png|jpe?g|webp|gif)$` $src) (fileExists (printf "static%s" $src)) -}}
+  {{- with imageConfig (printf "static%s" $src) -}}{{- $dim = printf `width="%d" height="%d"` .Width .Height -}}{{- end -}}
+{{- end -}}
 {{- $hasWebp := and (hasPrefix $src "/") (ne $webp $src) (fileExists (printf "static%s" $webp)) -}}
 <figure class="zn-prose__figure">
   {{- if $hasWebp }}
   <picture>
     <source srcset="{{ $webp | relURL }}" type="image/webp">
-    <img src="{{ $src | relURL }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+    <img src="{{ $src | relURL }}" alt="{{ $alt }}" {{ $dim | safeHTMLAttr }} loading="lazy" decoding="async">
   </picture>
   {{- else }}
-  <img src="{{ $src }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+  <img src="{{ $src }}" alt="{{ $alt }}" {{ $dim | safeHTMLAttr }} loading="lazy" decoding="async">
   {{- end }}
   {{- with $title }}<figcaption>{{ . }}</figcaption>{{ end -}}
 </figure>

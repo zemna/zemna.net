@@ -1,10 +1,11 @@
 ---
-title: "Zero-Cost Observability for Agent Crons"
+title: "Free AI Agent Monitoring: Check That Cron Jobs Really Ran"
 date: 2026-07-06T07:00:00+07:00
 draft: false
 topics: ["devops", "reliability"]
 tags: ["observability", "cron", "ai-agents", "laravel", "vue", "posthog", "sentry", "opentelemetry"]
-description: "A low-cost observability pattern for agent crons using logs, artifacts, summaries, and delivery checks before adding paid monitoring tools."
+description: "Monitor AI agents and cron jobs without paid tools. Check for a fresh output file, send one alert, and keep a way back."
+answer: "You do not need a paid tool to monitor an AI agent or a cron job. After each run, check three things with a small script: the output file exists, it is new, and it is not empty. If a check fails, send one alert. A job that exits with success can still have produced nothing."
 cover: /covers/zero-cost-observability-agent-crons.png
 slug: zero-cost-observability-agent-crons
 seo:

@@ -9,7 +9,7 @@
   <header class="zn-article__hero">
     {{- if .Params.cover }}
     <div class="zn-article__hero-bg">
-      {{- partial "media/picture.html" (dict "src" .Params.cover "alt" "" "loading" "eager" "ariaHidden" true) -}}
+      {{- partial "media/picture.html" (dict "src" .Params.cover "alt" "" "loading" "eager" "ariaHidden" true "priority" true "sizes" "(max-width: 640px) 70vw, 100vw") -}}
     </div>
     {{- end }}
     <div class="zn-article__hero-overlay"></div>
@@ -55,6 +55,9 @@
           </div>
           <div class="zn-article__date">
             <time datetime="{{ .PublishDate.Format "2006-01-02" }}" itemprop="datePublished">{{ .PublishDate.Format "January 2, 2006" }}</time>
+            {{- if gt (.Lastmod.Format "2006-01-02") (.PublishDate.Format "2006-01-02") }}
+            <span class="zn-article__date-read">Updated <time datetime="{{ .Lastmod.Format "2006-01-02" }}" itemprop="dateModified">{{ .Lastmod.Format "January 2, 2006" }}</time></span>
+            {{- end }}
             <span class="zn-article__date-read">{{ .ReadingTime }} min read</span>
           </div>
         </div>
@@ -68,6 +71,12 @@
     {{- $hasToc := ge (len $tocItems) 3 -}}
     <div class="zn-article__body-layout{{ if not $hasToc }} zn-article__body-layout--solo{{ end }}">
       <div class="zn-prose" itemprop="articleBody">
+        {{- with .Params.answer }}
+        <aside class="zn-answer" aria-label="Short answer">
+          <p class="zn-answer__label">Short answer</p>
+          <p class="zn-answer__text">{{ . | markdownify }}</p>
+        </aside>
+        {{- end }}
         {{ .Content }}
       </div>
 

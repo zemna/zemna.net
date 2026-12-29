@@ -9,7 +9,7 @@
   <header class="zn-article__hero">
     {{- if .Params.cover }}
     <div class="zn-article__hero-bg">
-      {{- partial "media/picture.html" (dict "src" .Params.cover "alt" "" "loading" "eager" "ariaHidden" true) -}}
+      {{- partial "media/picture.html" (dict "src" .Params.cover "alt" "" "loading" "eager" "ariaHidden" true "priority" true "sizes" "(max-width: 640px) 70vw, 100vw") -}}
     </div>
     {{- end }}
     <div class="zn-article__hero-overlay"></div>

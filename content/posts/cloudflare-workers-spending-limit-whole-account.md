@@ -1,9 +1,10 @@
 ---
-title: "A Cloudflare Spending Limit Covers the Whole Account, So a Test Worker Can Interrupt Production"
+title: "Cloudflare Workers Spending Limit: What Happens at the Cap"
 date: 2026-11-16T06:00:00+07:00
 draft: false
 slug: "cloudflare-workers-spending-limit-whole-account"
-description: "Cloudflare added spending limits for Workers on Nov 13, 2026. The limit is one switch for the whole account, so a test Worker can stop a production one. Here is what stops, what keeps running, and the commands to set an alert first."
+description: "Cloudflare Workers now have a spending limit, but it covers the whole account. See what stops, what error 1103 means and how to set an alert first."
+answer: "Yes, you can set a spending limit for Cloudflare Workers since November 13, 2026. It covers the whole account, so a test Worker can use it up and stop your production Worker. At the limit, visitors get error 1103. It is not an exact cap, because usage reports arrive late. Start with an email alert, which stops nothing."
 topics: ["devops"]
 tags: ["cloudflare", "cloudflare-workers", "spending-limits", "durable-objects", "cost-control", "cf-cli", "billing", "change-control"]
 cover: /covers/cloudflare-workers-spending-limit-whole-account.png

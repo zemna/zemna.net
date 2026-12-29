@@ -31,3 +31,6 @@ content/posts/*-demo-*.md
 
 # Dependency caches
 node_modules/
+
+# Images resized by Hugo at build time
+/resources/_gen/

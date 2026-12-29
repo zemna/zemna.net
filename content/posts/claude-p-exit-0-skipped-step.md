@@ -1,9 +1,10 @@
 ---
-title: "Your Nightly Claude Code Job Can Exit 0 and Skip the Step. Here Is the Check That Catches It"
+title: "claude -p Exit Code 0 but Nothing Happened: How to Catch It"
 date: 2026-12-16T07:00:00+07:00
 draft: false
 slug: "claude-p-exit-0-skipped-step"
-description: "A claude -p job can exit 0 while Claude Code refuses its command. I ran three builds against a stand-in model, saw the xargs rule change, and wrote a 50-line guard that fails loudly."
+description: "A claude -p job can exit 0 even when Claude Code refused a command. See how to read permission_denials and a guard script for cron and CI."
+answer: "`claude -p` can exit with code 0 even when Claude Code refused to run a command, because a refused command does not count as a failed run. Use `--output-format json` and check the `permission_denials` list. If it is not empty, fail the job. Also check that the file the job should create really exists."
 topics: ["ai-agents"]
 tags: ["claude-code", "claude-p", "headless", "permissions", "unattended-jobs", "exit-codes", "xargs", "agent-ops"]
 cover: /covers/claude-p-exit-0-skipped-step.png

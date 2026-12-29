@@ -1,0 +1,14 @@
+# {{ .Site.Title }}
+
+> {{ .Site.Params.description }}
+
+Written by {{ .Site.Params.author }}, {{ .Site.Params.authorRole }}, {{ .Site.Params.authorLocation }}. Posts cover Laravel, Vue, PHP, PostgreSQL, Claude Code, Gemini, GitHub and Cloudflare in daily work, and link to the official sources they use.
+
+## Start here
+
+{{ range (where .Site.RegularPages "Section" "") }}{{ if .Description }}- [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
+{{ end }}{{ end }}
+## Posts, newest update first
+
+{{ range (where .Site.RegularPages "Section" "posts").ByLastmod.Reverse }}- [{{ .Title }}]({{ .Permalink }}): {{ .Params.answer | default .Description | plainify }} (updated {{ .Lastmod.Format "2006-01-02" }})
+{{ end }}

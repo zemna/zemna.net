@@ -1,9 +1,10 @@
 ---
-title: "GitHub CLI Wants You to Sign Out and Back In. Logout Kills Every Saved Copy of Your Token, So Find the Copies First"
+title: "GitHub CLI Tokens Now Expire: What gh auth logout Breaks"
 date: 2026-12-19T07:00:00+07:00
 draft: false
 slug: "github-cli-logout-kills-saved-token-copies"
-description: "GitHub CLI 2.108 defaults new sign-ins to expiring tokens and tells you to run gh auth logout to switch. Logout revokes the old token, so every script holding a copy breaks. A scanner I ran on a fixture finds the copies first."
+description: "GitHub CLI 2.108 gives new sign-ins tokens that expire. Logging out revokes the old token, so find every script that saved a copy first."
+answer: "From version 2.108, GitHub CLI asks for short-lived tokens when you sign in through the browser. Old sign-ins do not change until you run `gh auth logout` and `gh auth login`. Logging out revokes the old token, so any script or `.env` file with a copy of it stops working. Find those copies first, and make scripts call `gh auth token` each time."
 topics: ["developer-tools"]
 tags: ["github-cli", "gh-auth", "expiring-tokens", "oauth", "secrets", "ci", "deploy-scripts", "agent-ops"]
 cover: /covers/github-cli-logout-kills-saved-token-copies.png

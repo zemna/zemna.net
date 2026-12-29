@@ -1,0 +1,10 @@
+{{- /* Returns a light JPG (max 1200px wide) of a cover, or false when the file is not a cover. */ -}}
+{{- $out := false -}}
+{{- $path := strings.TrimPrefix "/" . -}}
+{{- if hasPrefix $path "covers/" -}}
+  {{- with resources.Get $path -}}
+    {{- $w := cond (gt .Width 1200) 1200 .Width -}}
+    {{- $out = .Resize (printf "%dx jpg q80" $w) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
