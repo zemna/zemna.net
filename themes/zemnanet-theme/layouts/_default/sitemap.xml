@@ -1,0 +1,14 @@
+{{- /* Posts first, newest on top. Tag pages are left out: 400+ thin lists buried the posts. */ -}}
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- $seen := newScratch -}}
+{{- $posts := (where .Site.RegularPages "Section" "posts").ByDate.Reverse -}}
+{{- $rest := complement $posts .Data.Pages -}}
+{{- range $p := $posts | append $rest -}}
+  {{- $isTag := or (eq $p.Type "tags") (eq $p.Section "tags") -}}
+  {{- if and $p.Permalink (not $isTag) (not $p.Params.sitemap_exclude) (not ($seen.Get $p.Permalink)) -}}
+  {{- $seen.Set $p.Permalink true }}
+  <url><loc>{{ $p.Permalink }}</loc>{{ with $p.Lastmod }}{{ if not .IsZero }}<lastmod>{{ .Format "2006-01-02T15:04:05-07:00" }}</lastmod>{{ end }}{{ end }}</url>
+  {{- end -}}
+{{- end }}
+</urlset>
