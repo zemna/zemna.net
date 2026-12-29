@@ -1,10 +1,11 @@
 ---
 title: "Claude Code WebFetch Timeout: Why It Fails After 5 Minutes"
 date: 2026-09-16T07:00:00+07:00
+lastmod: 2026-12-29T15:20:00+07:00
 draft: false
 slug: "a-300-second-webfetch-fail-is-not-a-hung-model"
 description: "Claude Code's WebFetch now stops after 300 seconds. See what the error means, how to change the limit, and why the model is not the problem."
-answer: "Claude Code stops a WebFetch after 300 seconds, so a page that never finishes loading ends as an error. The model did not hang. To change the limit, set `CLAUDE_CODE_WEBFETCH_DEADLINE_MS` in milliseconds and restart Claude Code; `0` removes it. Before you raise it, open the same address with `curl`, because the slow part is usually the website."
+answer: "Claude Code stops a WebFetch when the download is not done after 300 seconds. Newer versions (2.1.336 or later) also stop it after 30 seconds with no data. The model did not hang. Change the limits with `CLAUDE_CODE_WEBFETCH_DEADLINE_MS` and `CLAUDE_CODE_WEBFETCH_SILENCE_MS`, then restart Claude Code. First open the same address with `curl`, because the slow part is usually the website."
 topics: ["tutorials"]
 tags: ["claude-code", "webfetch", "coding-agents", "timeouts", "change-control"]
 cover: /covers/a-300-second-webfetch-fail-is-not-a-hung-model.png
@@ -25,6 +26,10 @@ I already refused to treat a wait line as a finished background agent in [Waitin
 The question is not whether chat looks stuck. The question is whether the named owner can still tell a download deadline from a model that stopped producing tokens.
 
 <!--more-->
+
+{{< note title="Updated on December 29, 2026" >}}
+Claude Code now has a second limit. From version 2.1.336, WebFetch also fails after 30 seconds in which no data arrives, with a message such as `No data for 30s`. The setting is `CLAUDE_CODE_WEBFETCH_SILENCE_MS`, in milliseconds, and `0` turns it off. The 5-minute limit in this post is still the default for the whole download. [Source: https://code.claude.com/docs/en/env-vars]
+{{< /note >}}
 
 ![Three columns: spinner, red deadline, hung model — a 300s fail is not a hung model](/img/a-300-second-webfetch-fail-is-not-a-hung-model-1.png)
 
