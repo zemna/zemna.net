@@ -1,7 +1,7 @@
 ---
 title: "How to Check Your Antigravity Quota and Reset Time"
 date: 2026-11-30T07:00:00+07:00
-lastmod: 2026-12-29T15:00:00+07:00
+lastmod: 2026-12-29T13:45:00+07:00
 draft: false
 slug: "antigravity-custom-agents-quota-one-task-check"
 description: "Check your Antigravity quota in the CLI, app or editor, see when it resets, and learn why it can run out early. Includes the custom agent 4x story."
