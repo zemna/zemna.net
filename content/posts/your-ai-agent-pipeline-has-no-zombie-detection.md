@@ -1,318 +1,266 @@
 ---
-title: "Your AI Agent Pipeline Has No Zombie Detection — Here's How to Add It"
+title: "AI Agent Zombie Detection: Catch Frozen Backends"
 date: 2026-06-24T07:00:00+07:00
+lastmod: 2026-12-30T09:15:00+07:00
 draft: false
-description: "How to detect zombie AI agent pipelines with freshness checks, artifact validation, and downstream proof instead of trusting running processes."
-topics: ["ai"]
+slug: "your-ai-agent-pipeline-has-no-zombie-detection-heres-how-to-add-it"
+description: "How to detect frozen AI backends without polling using read timeouts, OS selectors, process-group wall-clock limits, progress checkpoints, and output checks."
+answer: "Detect a frozen AI backend without polling by combining socket read timeouts (`requests` `timeout=(connect, read)` or `httpx` `read`), OS-level I/O waiting (`selectors.DefaultSelector`), and a hard process-group wall-clock limit (`start_new_session=True` with `os.killpg`). Add atomic progress checkpoints and output freshness checks, because idle timeouts alone miss keepalive loops and exit-0 stale files."
+topics: ["ai", "ai-agents"]
+tags: ["ai-agents", "zombie-detection", "timeouts", "monitoring", "python", "systemd"]
 cover: /covers/ai-agent-zombie-detection.png
 seo:
   primaryQuery: "AI agent zombie detection"
   secondaryQueries:
+    - "detect frozen ai backend without polling"
     - "zombie AI agent pipeline"
     - "agent pipeline monitoring"
-    - "detect stuck AI automation"
 ---
 
-I ran an autonomous task system for three months before I realized it had a blind spot the size of a barn door. Processes were "healthy." CPU was fine. Memory was fine. And yet, nothing was getting done.
+A zombie AI agent task is a job whose process is still alive — or even exited with status `0` — while the work stopped moving. Traditional uptime checks watch whether a PID exists or a container is healthy. They do not tell you whether a tool call hung, a streaming LLM response froze mid-sentence, or a scheduled worker finished without updating its output file.
 
-One subagent silently died. The parent waited three hours for a response that was never coming. When I finally dug in, I found a queue full of stalled tasks — all of them showing green on the dashboard. None of them had produced useful output in hours.
+*Updated on December 30, 2026: replaced the earlier `ThreadPoolExecutor` timeout snippet (which blocks on exit in Python) with process-group and event-driven detection tested on Python 3.12.3, added the no-polling section with explicit limitations, and removed unverified third-party statistics.*
 
-This is the zombie task problem. Your agent pipeline monitors whether the process is running. It never checks whether the process is actually working.
+<!--more-->
 
-Traditional monitoring catches uptime. It doesn't catch behavior. AI agents fail subtly — plausible wrong answers, skipped steps, loops that burn tokens without making progress, context errors that compound silently. No error codes. No crash logs. Just a process that looks alive and a task that's been dead for hours.
+## How do you detect a frozen AI backend without polling?
 
-Here's how to fix that.
+You do not need a background loop that wakes up every few seconds to ask "is it stuck yet?". Three standard mechanisms let the operating system or HTTP client wake your code only when data arrives or a silence budget expires.
 
-![The monitoring gap: green status indicators alongside stalled tasks that show no progress](/img/zombie-detection-1.png)
+### 1. Streaming HTTP read timeouts (`requests` and `httpx`)
 
-## The Four Zombie Patterns That Will Eat Your Pipeline
+When your agent calls an LLM API over a streaming response (such as Server-Sent Events), a **read timeout** bounds how long the socket waits for the next bytes from the server. As long as tokens keep arriving, the stream can run for minutes; when the backend freezes, the OS socket timer fires without any polling loop.
 
-After building detection into our system and auditing three months of logs, four patterns accounted for nearly every silent failure we saw.
+Two Python HTTP libraries behave very differently by default (checked against official docs on December 30, 2026):
 
-**1. Infinite Wait.** A tool call hangs. No timeout fires. The agent sits there waiting for a response that will never arrive. The process is running. The thread is active. Nothing is happening.
+| Library | Default timeout | What `read` bounds |
+|---|---|---|
+| `requests` | None — hangs until you pass `timeout=` | Seconds the client waits between bytes sent from the server |
+| `httpx` | 5 seconds of network inactivity | Maximum duration to wait for a chunk of data (`connect`, `read`, `write`, `pool` are configured separately) |
 
-**2. Compaction Loop.** Context compaction runs, and the agent loses critical state. It starts repeating itself — not obviously, but in a slow drift where each cycle produces slightly less useful output than the last. MindStudio documented this as one of six reasoning-layer failure modes, alongside context degradation, specification drift, and sycophantic confirmation.
+[Source: https://requests.readthedocs.io/en/latest/user/advanced/] [Source: https://www.python-httpx.org/advanced/timeouts/]
 
-**3. Subagent Black Hole.** A child agent dies. The parent waits forever. This was the one that bit me hardest — a subagent crashed on a memory allocation error, and the parent sat there for three hours with no timeout and no fallback.
-
-**4. Rate Limit Sleep.** The agent hits a rate limit, backs off, and never wakes up. The retry logic has a bug, or the backoff grows beyond the task's lifetime, or the wake-up condition never triggers.
-
-These patterns are not theoretical. They show up in every production agent system that runs long enough without behavioral monitoring.
-
-**Takeaway:** If your monitoring only checks "is the process running," you're not monitoring. You're guessing.
-
-## Wall-Clock Timeouts: The Hard Floor
-
-The first and most important fix is simple: every task gets a maximum duration. Not a suggestion. A hard wall-clock timeout that kills the task and triggers recovery.
-
-```yaml
-# task-config.yaml
-tasks:
-  code_review:
-    max_duration: 600  # seconds
-    heartbeat_interval: 120
-    on_timeout: "escalate_to_parent"
-
-  data_pipeline:
-    max_duration: 1800
-    heartbeat_interval: 300
-    on_timeout: "retry_with_fresh_context"
-
-  long_running_analysis:
-    max_duration: 3600
-    heartbeat_interval: 600
-    on_timeout: "checkpoint_and_resume"
-```
-
-The key insight: timeouts are not about punishing slow tasks. They're about bounding the cost of failure. Braintrust traced one production loop that cost 274 LLM calls, 91,547 tokens, and $1.38 before anyone noticed. A wall-clock timeout would have caught it in minutes.
-
-Set your timeouts based on observed p95 completion times, plus a margin. If a task normally takes 5 minutes, give it 15. If it normally takes 30 minutes, give it 60. The goal is to catch the zombie, not to rush the living.
+One catch we hit while testing `requests` on Python 3.12.3 against a local hanging SSE endpoint: when a stream stalls **after** headers arrive, `resp.iter_lines()` does not raise `requests.exceptions.ReadTimeout`. `urllib3` raises `ReadTimeoutError`, and `requests` wraps it as `requests.exceptions.ConnectionError`. If your `except` block only catches `ReadTimeout`, a mid-stream freeze escapes your handler:
 
 ```python
-import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError
+import requests
 
-def run_with_wall_clock(task_fn, task_name: str, max_seconds: int):
-    start = time.monotonic()
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(task_fn)
+try:
+    with requests.get(url, stream=True, timeout=(3.05, 30.0)) as resp:
+        resp.raise_for_status()
+        for line in resp.iter_lines(chunk_size=1, decode_unicode=True):
+            if line:
+                handle_event(line)
+except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectionError) as exc:
+    # Mid-stream read timeouts surface as ConnectionError wrapping urllib3 ReadTimeoutError
+    handle_frozen_backend(exc)
+```
+
+In our local test with `timeout=(2.0, 0.6)`, the stream received `data: token-1` and `data: token-2`, froze, and raised `requests.exceptions.ConnectionError` (wrapping `urllib3.exceptions.ReadTimeoutError`) at `0.81s`.
+
+### 2. Kernel I/O waiting on subprocess pipes (`selectors`)
+
+If your pipeline wraps a CLI coding agent or local worker process, Python's `selectors` module provides high-level I/O multiplexing over the OS kernel (`epoll` on Linux, `kqueue` on macOS). `DefaultSelector.select(timeout=...)` sleeps in the kernel until the pipe becomes readable or the idle window expires — zero busy-waiting. [Source: https://docs.python.org/3/library/selectors.html]
+
+Platform note from the Python documentation: on Unix, `selectors` supports both sockets and pipes; on Windows, it supports sockets but not pipes. [Source: https://docs.python.org/3/library/selectors.html]
+
+### 3. Push-based service watchdogs (`systemd`)
+
+For long-running Linux agent daemons, `systemd` supports push-based liveness without an external poller. Setting `WatchdogSec=` in the unit file requires the service to call `sd_notify(3)` with `"WATCHDOG=1"` at least once per window; if it misses the deadline, `systemd` puts the unit in a failed state and terminates it with `SIGABRT` (or `WatchdogSignal=`). Pair it with `Restart=on-watchdog` or `on-failure` for automatic recovery. [Source: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html]
+
+Two important `systemd` details:
+- Call `"WATCHDOG=1"` only after real work advances (a tool call finishes, a job step commits), never from an independent background timer thread that keeps pinging while the worker is deadlocked.
+- `RuntimeMaxSec=` enforces a hard wall-clock runtime cap on active services, **but has no effect on `Type=oneshot` services** (use `TimeoutStartSec=` to bound oneshot jobs). [Source: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html]
+
+### What "without polling" still misses
+
+Event-driven timeouts solve idle hangs cleanly, but they have three real limits you must plan around:
+
+1. **Keepalive pings and token loops reset the idle timer.** If a backend sends periodic SSE comments (`: ping`) or an agent loops printing retries, bytes keep arriving and the read timeout never fires. You still need a hard wall-clock timeout.
+2. **Slow reasoning models look identical to frozen backends until the first byte.** A 5-second `httpx` default read timeout will cut off healthy thinking models or slow tool steps. Size your read timeout above your worst-case gap between events.
+3. **Half-open network drops wait for the timer.** When a remote host disappears without sending a TCP FIN or RST, the kernel does not signal EOF immediately; your socket read timeout is what breaks the wait.
+
+## Why `ThreadPoolExecutor` timeouts leave zombies running
+
+A common Python pattern wraps an agent call in `with ThreadPoolExecutor(max_workers=1)` and calls `future.result(timeout=...)`, followed by `future.cancel()`. That pattern does not stop a zombie task, for two documented reasons:
+
+- `Future.cancel()` returns `False` if the call is already executing; Python cannot forcibly kill a running thread. [Source: https://docs.python.org/3/library/concurrent.futures.html]
+- Using `ThreadPoolExecutor` as a `with` context manager calls `shutdown(wait=True)` on exit, which blocks until the hung thread finishes anyway. [Source: https://docs.python.org/3/library/concurrent.futures.html]
+
+We verified this on Python 3.12.3 with a function that sleeps for `3.0s` under `future.result(timeout=0.5)`: `TimeoutError` fired at `0.5s`, `future.cancel()` returned `False`, and exiting the `with` block still blocked until `3.0s`.
+
+## Hard wall-clock limits and process-group cleanup
+
+To actually terminate a frozen agent — including any shell commands or tool subprocesses it spawned — run the agent in its own OS process session and enforce both an **idle timeout** (no output for `N` seconds) and a **wall-clock timeout** (maximum total duration).
+
+In Python's `subprocess` module, `subprocess.run(..., timeout=...)` kills the direct child when the timeout expires. [Source: https://docs.python.org/3/library/subprocess.html] Passing `start_new_session=True` calls `setsid()` in the child on POSIX systems, placing the agent and every grandchild process it spawns into one process group that you can terminate together with `os.killpg`. [Source: https://docs.python.org/3/library/subprocess.html]
+
+```python
+import json
+import os
+import selectors
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+
+def kill_process_group(proc: subprocess.Popen) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=0.5)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
         try:
-            result = future.result(timeout=max_seconds)
-            elapsed = time.monotonic() - start
-            print(f"[{task_name}] Completed in {elapsed:.1f}s")
-            return result
-        except TimeoutError:
-            elapsed = time.monotonic() - start
-            print(f"[{task_name}] ZOMBIE DETECTED after {elapsed:.1f}s (limit: {max_seconds}s)")
-            future.cancel()
-            trigger_recovery(task_name)
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+
+
+def run_agent_with_watchdog(
+    cmd: list[str],
+    idle_timeout: float,
+    wall_clock_timeout: float,
+    checkpoint_path: Path,
+) -> tuple[str, list[str], float]:
+    started = time.monotonic()
+    deadline = started + wall_clock_timeout
+    lines: list[str] = []
+
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+    assert proc.stdout is not None
+    os.set_blocking(proc.stdout.fileno(), False)
+
+    sel = selectors.DefaultSelector()
+    sel.register(proc.stdout, selectors.EVENT_READ)
+    buf = b""
+
+    try:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                kill_process_group(proc)
+                return "ZOMBIE_WALL_CLOCK_TIMEOUT", lines, time.monotonic() - started
+
+            events = sel.select(timeout=min(idle_timeout, remaining))
+            if not events:
+                reason = (
+                    "ZOMBIE_WALL_CLOCK_TIMEOUT"
+                    if time.monotonic() >= deadline
+                    else "ZOMBIE_IDLE_TIMEOUT"
+                )
+                kill_process_group(proc)
+                return reason, lines, time.monotonic() - started
+
+            chunk = proc.stdout.read(4096)
+            if not chunk:
+                break
+            buf += chunk
+            while b"\n" in buf:
+                raw_line, buf = buf.split(b"\n", 1)
+                text = raw_line.decode("utf-8", errors="replace").strip()
+                if text:
+                    lines.append(text)
+                    tmp = checkpoint_path.with_suffix(".tmp")
+                    tmp.write_text(
+                        json.dumps(
+                            {"updated_at": time.time(), "events": len(lines), "last": text}
+                        ),
+                        encoding="utf-8",
+                    )
+                    os.replace(tmp, checkpoint_path)
+    finally:
+        sel.close()
+        proc.stdout.close()
+        if proc.stderr:
+            proc.stderr.close()
+
+    try:
+        rc = proc.wait(timeout=max(0.1, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        kill_process_group(proc)
+        return "ZOMBIE_WALL_CLOCK_TIMEOUT", lines, time.monotonic() - started
+    return ("COMPLETED" if rc == 0 else f"FAILED_EXIT_{rc}"), lines, time.monotonic() - started
 ```
 
-**Takeaway:** No task should run without a hard time limit. Set it at 2-3x the normal completion time. Enforce it at the process level, not the honor system.
+Note one limitation: this helper reads `stdout` directly and leaves `stderr` unread until exit. If your agent writes large logs to `stderr`, merge them with `stderr=subprocess.STDOUT` or register `stderr` on the same `DefaultSelector` so the OS pipe buffer never fills and blocks the child.
 
-## Checkpoint Heartbeats: Proving Progress, Not Just Presence
+## Progress checkpoints and output verification
 
-A timeout tells you when a task has been running too long. But you can do better. You can check whether the task is making progress.
+Timeouts catch hangs. They do not catch a task that exits `0` without writing a fresh, valid artifact.
 
-The pattern is checkpoint heartbeats. Every N minutes, the task must write proof that it's doing useful work. No checkpoint within the window means the task is stalled.
+Write progress checkpoints atomically (`write_text` to a `.tmp` sibling, then `os.replace`) only when real work completes — an event received, a step saved, a record processed. Then verify the final output file **against the start time of this run** before marking the job successful:
 
 ```python
 import json
-import time
 from pathlib import Path
 
-class CheckpointMonitor:
-    def __init__(self, checkpoint_dir: str, stall_threshold_seconds: int = 600):
-        self.checkpoint_dir = Path(checkpoint_dir)
-        self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
-        self.stall_threshold = stall_threshold_seconds
 
-    def write_checkpoint(self, task_id: str, data: dict):
-        checkpoint = {
-            "task_id": task_id,
-            "timestamp": time.time(),
-            "data": data
-        }
-        path = self.checkpoint_dir / f"{task_id}.json"
-        path.write_text(json.dumps(checkpoint))
+def verify_output(
+    output_path: Path,
+    run_started_epoch: float,
+    min_bytes: int,
+    required_fields: list[str],
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not output_path.exists():
+        return False, [f"missing: {output_path.name}"]
 
-    def is_stalled(self, task_id: str) -> bool:
-        path = self.checkpoint_dir / f"{task_id}.json"
-        if not path.exists():
-            return True  # No checkpoint ever written = stalled
-        checkpoint = json.loads(path.read_text())
-        elapsed = time.time() - checkpoint["timestamp"]
-        return elapsed > self.stall_threshold
+    stat = output_path.stat()
+    if stat.st_size < min_bytes:
+        errors.append(f"too small: {stat.st_size} bytes (min {min_bytes})")
+    if stat.st_mtime < run_started_epoch:
+        errors.append("stale: file was written before this run started")
 
-    def get_last_progress(self, task_id: str) -> dict | None:
-        path = self.checkpoint_dir / f"{task_id}.json"
-        if not path.exists():
-            return None
-        return json.loads(path.read_text())
+    try:
+        data = json.loads(output_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return False, errors + [f"invalid JSON: {exc.msg}"]
+
+    for field in required_fields:
+        val = data.get(field)
+        if val is None or val == "":
+            errors.append(f"missing or empty field: {field}")
+
+    return len(errors) == 0, errors
 ```
 
-The checkpoint proves progress — files written, records processed, state advanced. A timestamp alone is not enough. Watch the time between checkpoints. If it exceeds your threshold, the task is stalled regardless of what the process metrics say.
+Comparing `stat.st_mtime < run_started_epoch` catches a classic silent failure: yesterday's valid JSON file is still sitting on disk, today's agent exited `0` without touching it, and a naive "file exists and parses" check calls the run green.
 
-**Takeaway:** A heartbeat that only proves the process is alive is worthless. Your checkpoints must prove progress. Timestamp alone is not enough.
+## What we tested — and what we did not
 
-![Timeline showing healthy task with regular checkpoints alongside zombie task stalled for 47 minutes](/img/zombie-detection-2.png)
+We ran all six scenarios above on Linux with Python 3.12.3 using local subprocesses and a local `http.server` SSE endpoint on December 30, 2026:
 
-## Output Verification: Trust, but Validate
+![Six zombie cases tested on Python 3.12.3 showing ThreadPoolExecutor blocking, selectors idle timeout, wall-clock cap, HTTP read timeout, stale output rejection, and healthy pass](/img/zombie-detection-tests.png)
 
-The final layer is output verification. When a task claims it's done, check the output before you trust it.
-
-This sounds obvious. Most systems don't do it.
-
-```python
-import json
-import time
-from pathlib import Path
-
-class OutputVerifier:
-    def __init__(self, expectations: dict):
-        """
-        expectations: {
-            "output_path": "/data/results/analysis.json",
-            "min_size_bytes": 100,
-            "required_fields": ["summary", "confidence", "recommendations"],
-            "max_age_seconds": 300
-        }
-        """
-        self.expectations = expectations
-
-    def verify(self) -> tuple[bool, list[str]]:
-        errors = []
-        path = Path(self.expectations["output_path"])
-
-        if not path.exists():
-            errors.append(f"Output file missing: {path}")
-            return False, errors
-
-        if path.stat().st_size < self.expectations.get("min_size_bytes", 1):
-            errors.append(f"Output file too small: {path.stat().st_size} bytes")
-
-        age = time.time() - path.stat().st_mtime
-        max_age = self.expectations.get("max_age_seconds", float('inf'))
-        if age > max_age:
-            errors.append(f"Output file stale: {age:.0f}s old (max: {max_age}s)")
-
-        required_fields = self.expectations.get("required_fields", [])
-        if required_fields and path.suffix == ".json":
-            try:
-                data = json.loads(path.read_text())
-                for field in required_fields:
-                    if field not in data:
-                        errors.append(f"Missing required field: {field}")
-                    elif data[field] is None or data[field] == "":
-                        errors.append(f"Empty required field: {field}")
-            except json.JSONDecodeError:
-                errors.append("Output file is not valid JSON")
-
-        return len(errors) == 0, errors
-```
-
-Latitude's research makes the point clearly: silent failures are invisible. Goal drift, context loss, quality degradation — none of these produce error codes. You need decision-path tracing, not just endpoint monitoring. Output verification is the simplest form of that. Did the task produce what it was supposed to produce? Is the output structurally valid? Is it recent?
-
-UptimeRobot's research on AI agent failures reinforces this. Agents fail subtly. They produce plausible wrong answers. They skip steps. They loop. Traditional monitoring catches uptime, not behavior. You need to verify the actual artifacts.
-
-**Takeaway:** Never trust a task's self-reported completion. Verify the output exists, is non-empty, is recent, and contains the expected structure. This catches more failure modes than any other single check.
-
-## Putting It All Together: A Detection Pipeline
-
-Here's a minimal orchestrator that combines all three layers:
-
-```python
-import time
-import logging
-from dataclasses import dataclass, field
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
-
-logger = logging.getLogger("zombie-detector")
-
-@dataclass
-class TaskConfig:
-    name: str
-    max_duration_seconds: int = 600
-    stall_threshold_seconds: int = 600
-    max_retries: int = 2
-    output_expectations: dict = field(default_factory=dict)
-
-class ZombieAwareOrchestrator:
-    def __init__(self, config: TaskConfig):
-        self.config = config
-        self.checkpoint_monitor = CheckpointMonitor(
-            checkpoint_dir=f"/tmp/checkpoints/{config.name}",
-            stall_threshold_seconds=config.stall_threshold_seconds
-        )
-
-    def execute(self, task_fn, *args, **kwargs):
-        for attempt in range(self.config.max_retries + 1):
-            logger.info(f"[{self.config.name}] Attempt {attempt + 1}")
-            state = self._run_once(task_fn, args, kwargs)
-
-            if state == "COMPLETED":
-                return True
-
-            if "ZOMBIE" in state:
-                logger.warning(f"[{self.config.name}] {state}, recovering...")
-                self._recover()
-                continue
-
-            if state == "FAILED":
-                logger.error(f"[{self.config.name}] Hard failure, not retryable")
-                return False
-
-        logger.error(f"[{self.config.name}] Exhausted all retries")
-        return False
-
-    def _run_once(self, task_fn, args, kwargs) -> str:
-        # Wall-clock timeout: enforce hard limit
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(task_fn, *args, **kwargs)
-            try:
-                result = future.result(timeout=self.config.max_duration_seconds)
-            except FuturesTimeout:
-                return "ZOMBIE_TIMEOUT"
-            except Exception as e:
-                logger.error(f"[{self.config.name}] Exception: {e}")
-                return "FAILED"
-
-        # Heartbeat stall detection
-        if self.checkpoint_monitor.is_stalled(self.config.name):
-            return "ZOMBIE_STALL"
-
-        # Output verification
-        if self.config.output_expectations:
-            verifier = OutputVerifier(self.config.output_expectations)
-            valid, errors = verifier.verify()
-            if not valid:
-                for err in errors:
-                    logger.error(f"[{self.config.name}] {err}")
-                return "ZOMBIE_INVALID_OUTPUT"
-
-        return "COMPLETED"
-
-    def _recover(self):
-        logger.info(f"[{self.config.name}] Recovery: clearing checkpoints, releasing locks")
-        # Clear checkpoint files, release resources, reset rate limit state
-```
-
-The entire detection layer — timeouts, heartbeats, output verification — fits in under 150 lines. But it closes the gap that most agent pipelines leave wide open.
-
-![Three-layer defense diagram: Wall-Clock Timeout, Checkpoint Heartbeats, Output Verification blocking zombie tasks](/img/zombie-detection-3.png)
-
-## What This Costs and What It Saves
-
-Let's talk numbers.
-
-Before detection: silent failures going unnoticed for hours. Tasks stuck in queues, blocking downstream work. One production loop incident costing 274 LLM calls, 91,547 tokens, and $1.38 — and that was just the one that got noticed.
-
-After detection: silent failures caught within minutes, not hours. Stalled tasks restarted automatically. No more ghost tasks clogging the queue.
-
-The implementation cost is under 150 lines of infrastructure code and a checkpoint directory. The savings are measured in wasted compute, missed SLAs, and the engineering hours spent debugging "mystery" failures that were only mysterious because nobody was looking at the right signals.
-
-MindStudio identified six reasoning-layer failure modes. At least four of them — context degradation, specification drift, tool call failures, and silent failure — produce zombies that traditional monitoring won't catch. You need behavioral monitoring. Process health is a necessary signal. It is not sufficient.
-
-**Takeaway:** The detection layer is cheap. The failures it prevents are expensive. Implement wall-clock timeouts first (biggest impact, lowest effort), then checkpoint heartbeats, then output verification. Each layer catches what the previous one misses.
-
-## Start Here
-
-If you do one thing after reading this, do this:
-
-1. **Audit your pipeline for missing timeouts.** Find every task that has no wall-clock limit. Add one. Set it generous — 3x the normal completion time. Log every timeout. You'll see more than you expect in the first week.
-
-2. **Add checkpoint heartbeats for long-running tasks.** Any task over 5 minutes needs a heartbeat. Make the checkpoint prove progress — files written, records processed, state advanced.
-
-3. **Add output verification for every task that produces artifacts.** Files, database writes, API responses — check existence, size, freshness, and structure before marking complete.
-
-Three layers. Under 150 lines of code. Your agents are already failing silently. The only question is whether you're detecting it.
+- **Tested locally:** the `ThreadPoolExecutor` exit block (`3.0s` instead of `0.5s`), `selectors` idle kill including grandchild cleanup (`0.66s`, grandchild dead), wall-clock kill during a keepalive ping loop (`1.0s` after 7 pings), `requests` mid-stream read timeout (`0.81s`, `ConnectionError` wrapping `urllib3.exceptions.ReadTimeoutError`), exit-`0` stale-file rejection, and a healthy run (`0.38s`).
+- **Not tested in this run:** live third-party LLM provider streams, Windows pipes (where `selectors` does not support pipes), and a live `systemd` unit with `sd_notify`.
 
 {{< field-note title="Field note" >}}
-A zombie agent is dangerous because it looks busy enough to avoid attention. The fix is not more logging. The fix is a freshness contract that says what should change, by when, and who gets paged when it does not.
+A zombie agent is dangerous because it looks busy enough to avoid attention. Do not trust a green PID or an exit code of `0`. Pair an event-driven idle timeout with a hard process-group wall-clock cap, and require a fresh, validated artifact before calling the run complete.
 {{< /field-note >}}
 
 ## What you should do Monday morning
 
-1. Add a freshness timestamp to one agent pipeline.
-2. Define the maximum acceptable age for the next artifact.
-3. Alert on stale output, not just crashed processes.
+1. Search your agent code for `requests.` calls missing `timeout=` and `ThreadPoolExecutor` timeout wrappers, and move hung-prone runs into isolated subprocesses with `start_new_session=True`.
+2. Set both a **read/idle timeout** (sized above your slowest normal gap between tokens or tool events) and a **hard wall-clock cap** (to catch keepalive loops).
+3. If you stream with Python `requests`, catch `requests.exceptions.ConnectionError` alongside `ReadTimeout` so mid-stream stalls do not bypass recovery.
+4. Record `run_started_epoch = time.time()` before each job and fail the run if the expected output file is missing, invalid, or older than `run_started_epoch`.
+
+## Further reading
+
+- [Python docs: `concurrent.futures`](https://docs.python.org/3/library/concurrent.futures.html)
+- [Python docs: `selectors`](https://docs.python.org/3/library/selectors.html)
+- [Python docs: `subprocess`](https://docs.python.org/3/library/subprocess.html)
+- [HTTPX docs: Timeouts](https://www.python-httpx.org/advanced/timeouts/)
+- [Requests docs: Timeouts](https://requests.readthedocs.io/en/latest/user/advanced/#timeouts)
+- [systemd.service manual (`WatchdogSec=`, `RuntimeMaxSec=`)](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+- [Long-Running AI Agents: How to Run One for Hours Safely](/blog/long-running-ai-agents-from-demos-to-production/)
+- [claude -p Exit Code 0 but Nothing Happened: How to Catch It](/blog/claude-p-exit-0-skipped-step/)
+- [A Green Cron Exit Is Not a Finished Job](/blog/a-green-cron-exit-is-not-a-finished-job/)
+- [AI Agent Operations hub](/ai-agent-operations/)
